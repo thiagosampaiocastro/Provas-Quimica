@@ -1,6 +1,6 @@
 'use strict';
 /* Corretor de Provas: correção de cartões pelo celular. Dados só no aparelho (localStorage). */
-const VERSAO_APP = '1.1.0';
+const VERSAO_APP = '1.2.0';
 const K = 'corretor-provas.v1';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -220,18 +220,29 @@ function fecharRevisao() { const d = $('#rev'); if (d.open) d.close(); }
 $('#rev').addEventListener('close', () => { rv = null; if (stream) { pausado = false; $('#camMsg').textContent = 'Pronto para o próximo cartão'; } });
 
 /* ---------- GABARITO ---------- */
-let gabVer = null;
+let gabVer = null, gabModo = 'original';
+/* questões da prova original: agrupa as linhas de todas as versões pela questão do banco (qid) e item V/F (vi) */
+function gruposOriginais(p) {
+  const vs = versoes(p); if (vs.length < 2 || !vs.every(e => e.rows.every(r => r.qid != null))) return null;
+  const G = new Map();
+  for (const e of vs) for (const r of e.rows) { const k = r.qid + '|' + (r.vi ?? ''); if (!G.has(k)) G.set(k, { qid: r.qid, qo: r.qo, vi: r.vi, opts: r.opts, L: r.L, its: [] }); G.get(k).its.push({ e, r }); }
+  const gs = [...G.values()].sort((a, b) => (a.qo - b.qo) || ((a.vi ?? 0) - (b.vi ?? 0)));
+  for (const g of gs) { g.lab = g.qo + (g.vi != null ? '.' + (g.vi + 1) : ''); const f = g.its[0].r; g.ans = f.ans < 0 ? -1 : f.perm ? f.perm[f.ans] : f.ans; g.anul = g.its.every(x => x.r.anul); g.pts = f.pts; g.orig = g.vi != null ? 'VF' : L.slice(0, g.opts); }
+  return gs;
+}
 function renderGabarito() {
   const p = provaAtual(), box = $('#gabBox');
   if (!p) { box.innerHTML = `<div class="empty"><p>Nenhuma prova.</p><button class="btn pri" data-act="nova">Criar prova</button></div>`; return; }
   const vs = versoes(p); if (!vs.some(e => e.key === gabVer)) gabVer = vs[0] ? vs[0].key : null;
   const e = entradaDe(p, gabVer), nRes = db.res.filter(r => r.pid === p.pid).length;
+  const grupos = gruposOriginais(p); if (!grupos && gabModo === 'original') gabModo = 'versao';
   box.innerHTML = `
     <div class="card">
       <div class="grid2"><div><label for="gNome">Nome da prova</label><input id="gNome" value="${esc(p.nome)}"></div><div><label for="gTurma">Turma</label><input id="gTurma" value="${esc(p.turma || '')}"></div></div>
       <p class="hint" style="margin:8px 0 0">${p.origem === 'site' ? 'Importada do site.' : 'Criada no app.'} ${nRes ? nRes + ' notas salvas; elas são recalculadas quando o gabarito muda.' : ''}</p>
     </div>
-    <div class="seg" role="group" aria-label="Versão">${vs.map(x => `<button data-gv="${esc(x.key)}" aria-pressed="${x.key === gabVer}">${esc(x.v || 'Única')}</button>`).join('')}${p.origem === 'app' && vs.length < 8 ? `<button id="gAddV" aria-label="Adicionar versão">+ versão</button>` : ''}</div>
+    ${grupos ? `<div class="seg" role="group" aria-label="Modo"><button data-gm="original" aria-pressed="${gabModo === 'original'}">Todas as versões</button><button data-gm="versao" aria-pressed="${gabModo === 'versao'}">Uma versão</button></div>` : ''}
+    ${grupos && gabModo === 'original' ? blocoOriginal(grupos) : `<div class="seg" role="group" aria-label="Versão">${vs.map(x => `<button data-gv="${esc(x.key)}" aria-pressed="${x.key === gabVer}">${esc(x.v || 'Única')}</button>`).join('')}${p.origem === 'app' && vs.length < 8 ? `<button id="gAddV" aria-label="Adicionar versão">+ versão</button>` : ''}</div>
     ${e ? `
     <div class="card" style="padding:10px">
       <div class="inline" style="justify-content:space-between;flex-wrap:wrap"><b>${esc(verLabel(e.v))}</b><span class="hint">${e.rows.length} itens · ${fmt(e.rows.reduce((s, r) => s + (+r.pts || 0), 0))} pontos</span></div>
@@ -244,22 +255,29 @@ function renderGabarito() {
         ${p.origem === 'app' ? `<button class="btn sm" id="gAddQ">+ questão</button><button class="btn sm" id="gRmQ" ${e.rows.length < 2 ? 'disabled' : ''}>− última</button><button class="btn sm" id="gOpts">Alternativas: ${e.rows[0] ? e.rows[0].opts : 5}</button>` : ''}
       </div>
       ${p.origem === 'site' ? '<p class="hint">Na prova do site dá para trocar a resposta, os pontos e anular itens. O número de questões e de alternativas segue o cartão impresso.</p>' : ''}
-    </div>` : '<p class="empty">Sem versões.</p>'}
+    </div>` : '<p class="empty">Sem versões.</p>'}`}
     <div class="btns"><button class="btn danger" id="gDel">Excluir prova</button></div>`;
   $('#gNome').onchange = ev => { p.nome = ev.target.value.trim() || 'Prova'; p.edNome = true; save(); renderTopo(); };
   $('#gTurma').onchange = ev => { p.turma = ev.target.value.trim(); save(); renderTopo(); };
   $$('[data-gv]').forEach(b => b.onclick = () => { gabVer = b.dataset.gv; renderGabarito(); });
+  $$('[data-gm]').forEach(b => b.onclick = () => { gabModo = b.dataset.gm; renderGabarito(); });
+  if (grupos && gabModo === 'original') {
+    const tudo = () => { for (const x of vs) x.ed = true; save(); renderGabarito(); };
+    $$('[data-oa]').forEach(b => b.onclick = () => { const [gi, j] = b.dataset.oa.split('.').map(Number), g = grupos[gi], novo = g.ans === j ? -1 : j; for (const { r } of g.its) r.ans = novo < 0 ? -1 : r.perm ? r.perm.indexOf(novo) : novo; const y = b.getBoundingClientRect().top; tudo(); const nb = $(`[data-oa="${gi}.${j}"]`); if (nb) scrollBy(0, nb.getBoundingClientRect().top - y); });
+    $$('[data-ox]').forEach(cb => cb.onchange = () => { for (const { r } of grupos[+cb.dataset.ox].its) r.anul = cb.checked; tudo(); toast(cb.checked ? 'Anulada em todas as versões' : 'Anulação desfeita'); });
+    $$('[data-op]').forEach(inp => inp.onchange = () => { const v = parseFloat(String(inp.value).replace(',', '.')); for (const { r } of grupos[+inp.dataset.op].its) r.pts = isFinite(v) && v >= 0 ? v : 0; tudo(); });
+  }
   const mexeu = () => { e.ed = true; p.at = p.at || agora(); save(); };
   $$('[data-ga]').forEach(b => b.onclick = () => { const [i, k] = b.dataset.ga.split('.').map(Number); e.rows[i].ans = e.rows[i].ans === k ? -1 : k; mexeu(); const y = b.getBoundingClientRect().top; renderGabarito(); const nb = $(`[data-ga="${i}.${k}"]`); if (nb) scrollBy(0, nb.getBoundingClientRect().top - y); });
   $$('[data-gp]').forEach(inp => inp.onchange = () => { const v = parseFloat(String(inp.value).replace(',', '.')); e.rows[+inp.dataset.gp].pts = isFinite(v) && v >= 0 ? v : 0; mexeu(); renderGabarito(); });
   $$('[data-gx]').forEach(cb => cb.onchange = () => { e.rows[+cb.dataset.gx].anul = cb.checked; mexeu(); renderGabarito(); });
-  if (e) $('#gValOk').onclick = () => {
+  if (e && $('#gValOk')) $('#gValOk').onclick = () => {
     const v = parseFloat(String($('#gVal').value).replace(',', '.')); if (!(v >= 0)) { $('#gVal').focus(); return; }
     const qs = [...new Set(e.rows.map(r => r.q))];
     for (const q of qs) { const its = e.rows.filter(r => r.q === q); its.forEach(r => r.pts = Math.round(v / its.length * 1000) / 1000); }
     mexeu(); renderGabarito(); toast('Cada questão vale ' + fmt(v) + (vs.length > 1 ? ' nesta versão' : ''));
   };
-  if (e) $('#gDist').onclick = () => {
+  if (e && $('#gDist')) $('#gDist').onclick = () => {
     const tot = prompt('Valor total da prova (os pontos serão divididos igualmente entre as questões):', fmt(e.rows.reduce((s, r) => s + (+r.pts || 0), 0)));
     if (tot === null) return; const T = parseFloat(String(tot).replace(',', '.')); if (!(T > 0)) return;
     /* itens V/F de uma mesma questão dividem o valor dela */
@@ -275,6 +293,15 @@ function renderGabarito() {
     const b = ev.currentTarget; if (!b.dataset.c) { b.dataset.c = 1; b.textContent = nRes ? `Confirmar: apagar prova e ${nRes} notas` : 'Confirmar exclusão'; return; }
     delete db.provas[p.pid]; db.res = db.res.filter(r => r.pid !== p.pid); db.cur = null; save(); toast('Prova excluída'); render();
   };
+}
+
+function blocoOriginal(gs) {
+  const vers = [...new Set(gs.flatMap(g => g.its.map(x => x.e.v)))].sort();
+  return `<div class="card" style="padding:10px">
+    <p class="hint">Numeração e letras da prova original, sem embaralhar. Trocar a resposta, os pontos ou anular aqui vale para todas as versões (${vers.join(', ')}), e as notas são recalculadas.</p>
+    <div class="rows">${gs.map((g, gi) => `<div class="row ${g.anul ? 'anul' : ''}"><span class="n">${esc(g.lab)}</span><div><div class="opts">${g.orig.split('').map((l, j) => `<button data-oa="${gi}.${j}" class="${g.ans === j ? 'on key' : ''}" aria-pressed="${g.ans === j}">${l}</button>`).join('')}</div>
+      <div class="hint" style="font-size:12px;margin-top:3px">${g.its.map(x => `${esc(x.e.v)}: ${esc(x.r.lab)}${x.r.ans >= 0 && !x.r.anul ? ' ' + x.r.L[x.r.ans] : ''}`).join(' · ')}</div></div>
+      <div class="side"><input class="pts" type="text" inputmode="decimal" value="${esc(fmt(g.pts))}" data-op="${gi}" aria-label="Pontos da questão ${esc(g.lab)}"><label><input type="checkbox" data-ox="${gi}" ${g.anul ? 'checked' : ''}>Anular</label></div></div>`).join('')}</div></div>`;
 }
 
 /* nova prova */
@@ -468,7 +495,7 @@ function importar(d) {
       for (const [key, rows] of Object.entries(ent.v)) {
         if (!Array.isArray(rows) || !rows.length) continue;
         const i = key.lastIndexOf('.'), v = key.slice(0, i), h = key.slice(i + 1);
-        const nr = rows.map(r => ({ q: r.q, lab: String(r.lab), opts: +r.opts, ans: Number.isInteger(r.ans) ? r.ans : -1, pts: +r.pts || 0, L: r.L || L.slice(0, r.opts) }));
+        const nr = rows.map(r => ({ q: r.q, lab: String(r.lab), opts: +r.opts, ans: Number.isInteger(r.ans) ? r.ans : -1, pts: +r.pts || 0, L: r.L || L.slice(0, r.opts), ...(r.qid != null ? { qid: r.qid, qo: r.qo } : {}), ...(Array.isArray(r.perm) ? { perm: r.perm } : {}), ...(Number.isInteger(r.vi) ? { vi: r.vi } : {}) }));
         const ex = p.vers.find(x => x.key === key);
         if (ex) { if (ex.ed) { man++; continue; } ex.rows = nr; }
         else { p.vers.push({ key, v, h, rows: nr, ed: false }); nV++; }
@@ -511,5 +538,5 @@ if (NATIVO && plugin('App')) plugin('App').addListener('backButton', () => {
 });
 
 if ('serviceWorker' in navigator && !NATIVO && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__corretor = { get db() { return db; }, importar, corrige, lerCanvas, paraCanvas, versoes };
+window.__corretor = { get db() { return db; }, save, importar, corrige, lerCanvas, paraCanvas, versoes };
 go('corrigir');
