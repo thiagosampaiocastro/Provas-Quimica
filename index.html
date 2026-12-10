@@ -537,8 +537,8 @@ function build(L0){
   let items=p.items.map(it=>({it,q:st.qs.find(q=>q.id===it.id)})).filter(x=>x.q);
   if(o.shq)items=shuf(items,r);
   return items.map(({it,q},i)=>{
-    const z={q,n:i+1,pts:+it.pts||0,enun:q.enun,fmt:q.tipo==='me'?(it.fmt||'obj'):''};
-    if(q.tipo==='me'){const idx=q.alts.map((_,k)=>k);const ord=o.sha?shuf(idx,r):idx;z.alts=ord.map(k=>q.alts[k]);z.ans=L[z.alts.findIndex(a=>a.ok)]||'—'}
+    const z={q,n:i+1,qo:p.items.indexOf(it)+1,pts:+it.pts||0,enun:q.enun,fmt:q.tipo==='me'?(it.fmt||'obj'):''};
+    if(q.tipo==='me'){const idx=q.alts.map((_,k)=>k);const ord=o.sha?shuf(idx,r):idx;z.ord=ord;z.alts=ord.map(k=>q.alts[k]);z.ans=L[z.alts.findIndex(a=>a.ok)]||'—'}
     if(q.tipo==='vf'){z.vf=o.sha?shuf(q.vf,r):q.vf;z.ans=z.vf.map(x=>x.v?'V':'F').join(' ')}
     if(q.tipo==='num'){const{vars}=parseVars(q.vars);const v=draw(vars,r);z.enun=subst(q.enun,v);
       try{const y=evalF(q.form,v);z.ans=fmt(y)+(q.un?' '+q.un:'')+' (± '+(q.tol||0)+'%)';z.ansT=fmtTex(y)+(q.un?' '+q.un:'')+' ($\\pm$ '+(q.tol||0)+'\\%)'}catch(e){z.ans='erro: '+e.message;z.ansT=z.ans}
@@ -945,8 +945,8 @@ function commit(){const m={disc:$('#r-disc').value.trim(),per:$('#r-per').value.
 /* ---------- folha de respostas com QR (OMR) ---------- */
 st.secret=st.secret||Array.from({length:16},()=>'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*32)]).join('');
 st.results=st.results||[];
-function omrRows(zs){const rows=[];for(const z of zs){if(z.q.tipo==='me'&&z.fmt!=='disc')rows.push({q:z.n,lab:String(z.n),opts:z.alts.length,ans:z.alts.findIndex(a=>a.ok),pts:z.pts,L:L.slice(0,z.alts.length)});
-  if(z.q.tipo==='vf')z.vf.forEach((x,k)=>rows.push({q:z.n,lab:z.n+'.'+(k+1),opts:2,ans:x.v?0:1,pts:z.pts/z.vf.length,L:'VF'}))}return rows}
+function omrRows(zs){const rows=[];for(const z of zs){if(z.q.tipo==='me'&&z.fmt!=='disc')rows.push({q:z.n,lab:String(z.n),opts:z.alts.length,ans:z.alts.findIndex(a=>a.ok),pts:z.pts,L:L.slice(0,z.alts.length),qid:z.q.id,qo:z.qo,perm:z.ord});
+  if(z.q.tipo==='vf')z.vf.forEach((x,k)=>rows.push({q:z.n,lab:z.n+'.'+(k+1),opts:2,ans:x.v?0:1,pts:z.pts/z.vf.length,L:'VF',qid:z.q.id,qo:z.qo,vi:z.q.vf.indexOf(x)}))}return rows}
 const rowsHash=rows=>{const f=hash(JSON.stringify(rows.map(r=>[r.lab,r.opts,r.ans,r.pts])));return(f()>>>0).toString(36).slice(0,6)};
 function payload(pid,v,rows){return'EP1|'+pid+'|'+v+'|'+rowsHash(rows)}
 /* cartão v1 (até dez/2026): folha própria, QR 230 no topo */
@@ -981,7 +981,7 @@ function omrSVG(pid,v,rows,h,tot){const lay=omrLayoutV3(rows),pl=payload(pid,v,r
   g+=lay.bub.map(b=>`<circle cx="${b.x}" cy="${b.y}" r="${lay.R}" fill="none" stroke="#222" stroke-width="1.6"/>`+txt(b.x,b.y+5,12,rows[b.i].L[b.k],'700','middle','#9a9a9a')).join('');
   return`<svg class="omr" viewBox="0 0 ${lay.W} ${lay.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Folha de respostas${v?' da versão '+v:''}"><rect width="${lay.W}" height="${lay.H}" fill="#fff"/>${g}</svg>`}
 function omrBlock(v,zs,multi){const p=st.prova;p.pid=p.pid||uid();const rows=omrRows(zs);if(!rows.length)return'';
-  const k=st.keys=st.keys||{},ent=k[p.pid]=k[p.pid]||{v:{}},hh=rowsHash(rows);ent.nome=p.h.tit||'Avaliação';ent.turma=p.h.turma||'';ent.at=today();ent.v[v+'.'+hh]=rows.map(({q,lab,opts,ans,pts,L})=>({q,lab,opts,ans,pts,L}));ent.layout='v3';ent.qr=true;
+  const k=st.keys=st.keys||{},ent=k[p.pid]=k[p.pid]||{v:{}},hh=rowsHash(rows);ent.nome=p.h.tit||'Avaliação';ent.turma=p.h.turma||'';ent.at=today();ent.v[v+'.'+hh]=rows.map(({q,lab,opts,ans,pts,L,qid,qo,perm,vi})=>({q,lab,opts,ans,pts,L,qid,qo,...(perm?{perm}:{}),...(vi!=null?{vi}:{})}));ent.layout='v3';ent.qr=true;
   return`<div class="omrw">${omrSVG(p.pid,multi?v:'',rows,p.h,0)}<p>Cartão-resposta: escreva o seu nome na linha do cartão e preencha uma bolha por questão, inteira, com caneta azul ou preta. Não risque os quadrados pretos nem o QR code.</p></div>`}
 
 /* ---------- leitura da folha ---------- */
