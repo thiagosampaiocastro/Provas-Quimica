@@ -108,6 +108,7 @@ label{display:block;font-size:14px;font-weight:700;color:var(--mut);margin:14px 
 .q ol li{margin:.15em 0;position:relative}
 .q ol li b{position:absolute;left:-1.9em;font-family:Archivo,sans-serif}
 .q .ln{border-bottom:1px solid #999;height:1.6em}
+.q .calc{border:1px dashed #888;margin-top:.5em;padding:3px 8px;font:.75em Archivo,sans-serif;color:#777;break-inside:avoid}
 .q .box{border:1px solid #999;min-height:2.2em;margin-top:.4em;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;color:#555}
 .q img{max-width:100%;max-height:260px;display:block;margin:.4em auto}
 .card-r{border:1.5px solid #111;margin-top:14px;padding:8px 12px;font-family:Archivo,sans-serif;break-inside:avoid}
@@ -227,7 +228,7 @@ a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(
     <select id="f-per" aria-label="Período"></select>
     <select id="f-top" aria-label="Conteúdo"></select>
     <select id="f-niv" aria-label="Nível"><option value="">Todos os níveis</option><option value="f">Fácil</option><option value="m">Médio</option><option value="d">Difícil</option></select>
-    <select id="f-tipo" aria-label="Tipo"><option value="">Todos os tipos</option><option value="me">Múltipla escolha</option><option value="vf">V ou F</option><option value="num">Numérica</option><option value="disc">Discursiva</option></select>
+    <select id="f-tipo" aria-label="Tipo"><option value="">Todos os tipos</option><option value="me">Objetiva</option><option value="mista">Mista</option><option value="vf">V ou F</option><option value="num">Numérica</option><option value="disc">Discursiva</option></select>
   </div>
   <label class="chk" style="margin:-6px 0 6px"><input type="checkbox" id="f-w"> Mostrar só as questões marcadas para revisão</label>
   <p class="cnt" id="cnt"></p>
@@ -354,7 +355,7 @@ a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(
     <div class="bd">
       <label id="lt">Tipo</label>
       <div class="seg" role="group" aria-labelledby="lt" id="e-tipo">
-        <button data-t="me">Múltipla escolha</button><button data-t="vf">Verdadeiro ou falso</button><button data-t="num">Numérica</button><button data-t="disc">Discursiva</button>
+        <button data-t="me">Objetiva</button><button data-t="mista">Mista</button><button data-t="vf">Verdadeiro ou falso</button><button data-t="num">Numérica</button><button data-t="disc">Discursiva</button>
       </div>
       <label for="e-enun">Enunciado</label>
       <div class="ed">
@@ -423,6 +424,7 @@ a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const AREAS=['Química I','Química II','Química III','Química Aplicada','Química Geral'];
 const K='elaborador-provas.v1',L='ABCDEFGH',NIV={f:'Fácil',m:'Médio',d:'Difícil'},TIP={me:'Múltipla escolha',vf:'V ou F',num:'Numérica',disc:'Discursiva'};
+const tipoL=q=>q.tipo==='me'&&q.calc>0?'Mista':TIP[q.tipo];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -522,7 +524,7 @@ function headHTML(h,v,tot){const dt=h.data?h.data.split('-').reverse().join('/')
   <div class="w4"><small>Valor da avaliação</small>${fmtPts(tot)}</div><div class="w2"><small>Nota</small></div></div>`}
 const fmtPts=x=>(+x).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2})+' pt';
 function qHTML(z){const q=z.q;let b='';
-  if(q.tipo==='me')b=`<ol>${z.alts.map((a,k)=>`<li><b>(${L[k].toLowerCase()})</b> ${tx(a.t)}</li>`).join('')}</ol>`;
+  if(q.tipo==='me')b=`<ol>${z.alts.map((a,k)=>`<li><b>(${L[k].toLowerCase()})</b> ${tx(a.t)}</li>`).join('')}</ol>`+(q.calc>0?`<div class="calc" style="height:${(+q.calc)*1.6}em">Espaço para cálculos</div>`:'');
   if(q.tipo==='vf')b=`<ol>${z.vf.map(x=>`<li><b>(&nbsp;&nbsp;&nbsp;)</b> ${tx(x.t)}</li>`).join('')}</ol>`;
   if(q.tipo==='num')b=`<div class="box">Resposta: ________________ ${esc(q.un||'')}</div>`;
   if(q.tipo==='disc')b='<div class="ln"></div>'.repeat(Math.max(1,+q.linhas||5));
@@ -531,7 +533,7 @@ function cardHTML(zs){const obj=zs.filter(z=>z.q.tipo==='me'||z.q.tipo==='vf');i
   return`<div class="card-r"><h3>Cartão-resposta</h3><div class="g">${obj.map(z=>z.q.tipo==='me'?`<div><b>${z.n}</b>${z.alts.map((_,k)=>`<span class="o">${L[k]}</span>`).join('')}</div>`:`<div><b>${z.n}</b>${z.vf.map((_,k)=>`<span style="font-size:.8em">${k+1}</span><span class="o">V</span><span class="o">F</span>`).join('')}</div>`).join('')}</div></div>`}
 function gabHTML(vs){const h=st.prova.h;
   return`<div class="paper" style="--fs:${st.prova.o.fs}pt"><div class="hd"><div class="ttl"><span>Gabarito · ${esc(h.tit||'Avaliação')}</span><em>Docente</em></div><div class="w6"><small>Disciplina</small>${esc(h.disc)}</div></div>
-  ${vs.map(v=>`<h3 style="font-family:Archivo,sans-serif;margin:16px 0 6px">${vs.length>1?'Versão '+v:'Respostas'}</h3><table class="gab"><thead><tr><th>Q</th><th>Tipo</th><th>Resposta</th></tr></thead><tbody>${build(v).map(z=>`<tr><td>${z.n}</td><td>${TIP[z.q.tipo]}</td><td>${tx(z.ans)}${z.vals?`<br><small>${esc(z.vals)}</small>`:''}</td></tr>`).join('')}</tbody></table>`).join('')}</div>`}
+  ${vs.map(v=>`<h3 style="font-family:Archivo,sans-serif;margin:16px 0 6px">${vs.length>1?'Versão '+v:'Respostas'}</h3><table class="gab"><thead><tr><th>Q</th><th>Tipo</th><th>Resposta</th></tr></thead><tbody>${build(v).map(z=>`<tr><td>${z.n}</td><td>${tipoL(z.q)}</td><td>${tx(z.ans)}${z.vals?`<br><small>${esc(z.vals)}</small>`:''}</td></tr>`).join('')}</tbody></table>`).join('')}</div>`}
 function versions(){return L.slice(0,+st.prova.o.ver).split('')}
 function sheet(){
   const p=st.prova,vs=versions(),sh=$('#show'),cur=sh.value;
@@ -596,7 +598,7 @@ ${h.ins?'\n\\medskip\\noindent{\\small '+texEsc(h.ins)+'}\n':''}
 ${p.o.col==='2'?'\\begin{multicols}{2}':''}
 \\begin{enumerate}[label=\\textbf{Questão \\arabic*}, leftmargin=*, align=left]
 ${zs.map(z=>{const q=z.q;let b='';
-  if(q.tipo==='me')b='\n\\begin{enumerate}[label=(\\alph*)]\n'+z.alts.map(a=>'  \\item '+texEsc(a.t)).join('\n')+'\n\\end{enumerate}';
+  if(q.tipo==='me')b='\n\\begin{enumerate}[label=(\\alph*)]\n'+z.alts.map(a=>'  \\item '+texEsc(a.t)).join('\n')+'\n\\end{enumerate}'+(q.calc>0?'\n\n\\noindent\\fbox{\\parbox[t]['+(+q.calc*1.6).toFixed(1)+'em]{0.96\\linewidth}{\\footnotesize Espaço para cálculos}}':'');
   if(q.tipo==='vf')b='\n\\begin{enumerate}[label=(\\quad)]\n'+z.vf.map(x=>'  \\item '+texEsc(x.t)).join('\n')+'\n\\end{enumerate}';
   if(q.tipo==='num')b='\n\n\\fbox{\\parbox{0.9\\linewidth}{Resposta: \\hfill '+(q.un||'')+'}}';
   if(q.tipo==='disc')b='\n\n'+'\\noindent\\rule{\\linewidth}{0.4pt}\\\\[0.6em]\n'.repeat(Math.max(1,+q.linhas||5));
@@ -632,7 +634,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#mod').
 
 /* ---------- editor de questão ---------- */
 let edit=null,draft=null;
-function blank(t){return{id:null,tipo:t||'me',disc:lastMeta.disc||'',per:lastMeta.per||'',top:lastMeta.top||'',niv:'m',pts:1,enun:'',alts:[{t:'',ok:1},{t:''},{t:''},{t:''},{t:''}],vf:[{t:'',v:1},{t:'',v:0}],vars:'',form:'',tol:1,un:'',linhas:6,resp:'',img:''}}
+function blank(t){return{id:null,tipo:t||'me',disc:lastMeta.disc||'',per:lastMeta.per||'',top:lastMeta.top||'',niv:'m',pts:1,enun:'',alts:[{t:'',ok:1},{t:''},{t:''},{t:''},{t:''}],vf:[{t:'',v:1},{t:'',v:0}],vars:'',form:'',tol:1,un:'',linhas:6,resp:'',img:'',calc:0}}
 let lastMeta={};
 function loadEd(q){draft=JSON.parse(JSON.stringify({...blank(q.tipo),...q}));edit=q.id;
   $('#edt').textContent=edit?'Editar questão':'Nova questão';setSeg();
@@ -641,9 +643,9 @@ function loadEd(q){draft=JSON.parse(JSON.stringify({...blank(q.tipo),...q}));edi
 function openEd(q){loadEd(q||blank());$('#edm').classList.add('on');setTimeout(()=>$('#e-enun').focus(),30)}
 function closeEd(){$('#edm').classList.remove('on')}
 $$('[data-close]').forEach(b=>b.onclick=closeEd);
-function setSeg(){$$('#e-tipo button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===draft.tipo))}
+function setSeg(){const t=draft.tipo==='me'&&draft.calc>0?'mista':draft.tipo;$$('#e-tipo button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))}
 function spec(){const d=draft,el=$('#e-spec');
-  if(d.tipo==='me')el.innerHTML=`<label>Alternativas: clique na letra da correta</label>${d.alts.map((a,i)=>`<div class="alt"><button class="ok" data-ok="${i}" aria-pressed="${!!a.ok}" aria-label="Marcar ${L[i]} como correta">${L[i]}</button><input value="${esc(a.t)}" data-at="${i}" aria-label="Alternativa ${L[i]}"><button class="rm" data-ad="${i}" aria-label="Remover alternativa ${L[i]}">×</button></div>`).join('')}<button class="btn sm" id="a-add" ${d.alts.length>=8?'disabled':''}>Adicionar alternativa</button>`;
+  if(d.tipo==='me')el.innerHTML=`<label>Alternativas: clique na letra da correta</label>${d.alts.map((a,i)=>`<div class="alt"><button class="ok" data-ok="${i}" aria-pressed="${!!a.ok}" aria-label="Marcar ${L[i]} como correta">${L[i]}</button><input value="${esc(a.t)}" data-at="${i}" aria-label="Alternativa ${L[i]}"><button class="rm" data-ad="${i}" aria-label="Remover alternativa ${L[i]}">×</button></div>`).join('')}<button class="btn sm" id="a-add" ${d.alts.length>=8?'disabled':''}>Adicionar alternativa</button>`+(d.calc>0?`<div class="row"><div><label for="m-calc">Linhas para cálculos</label><input id="m-calc" type="number" min="1" max="40" value="${esc(d.calc)}"></div></div><p class="hint">A questão sai com as alternativas e um quadro para os cálculos; na folha de QR ela conta como objetiva.</p>`:'');
   if(d.tipo==='vf')el.innerHTML=`<label>Itens: marque V ou F em cada um</label>${d.vf.map((a,i)=>`<div class="alt"><span class="vf"><button data-vv="${i}" data-v="1" aria-pressed="${!!a.v}">V</button><button data-vv="${i}" data-v="0" aria-pressed="${!a.v}">F</button></span><input value="${esc(a.t)}" data-vt="${i}" aria-label="Item ${i+1}"><button class="rm" data-vd="${i}" aria-label="Remover item ${i+1}">×</button></div>`).join('')}<button class="btn sm" id="v-add">Adicionar item</button>`;
   if(d.tipo==='num')el.innerHTML=`<label for="n-vars">Variáveis (uma por linha)</label><textarea id="n-vars" style="min-height:70px;font-family:ui-monospace,monospace;font-size:14px" placeholder="m = 1.0 .. 5.0 passo 0.5&#10;T = 298">${esc(d.vars)}</textarea>
    <p class="hint">No enunciado, escreva [[m]] onde o valor sorteado deve aparecer. Cada versão sorteia valores próprios.</p>
@@ -661,9 +663,9 @@ function insertAt(t,a,z,text,selA,selZ){t.value=t.value.slice(0,a)+text+t.value.
 $('#ed').addEventListener('input',e=>{const t=e.target,d=draft,ds=t.dataset;
   if(t.id==='e-enun')d.enun=t.value;else if(t.id==='e-pts')d.pts=+t.value;else if(t.id==='e-disc')d.disc=t.value;else if(t.id==='e-per')d.per=t.value;else if(t.id==='e-top')d.top=t.value;else if(t.id==='e-niv')d.niv=t.value;
   else if(ds.at)d.alts[+ds.at].t=t.value;else if(ds.vt)d.vf[+ds.vt].t=t.value;
-  else if(t.id==='n-vars')d.vars=t.value;else if(t.id==='n-form')d.form=t.value;else if(t.id==='n-tol')d.tol=+t.value;else if(t.id==='n-un')d.un=t.value;else if(t.id==='d-lin')d.linhas=+t.value;else if(t.id==='d-resp')d.resp=t.value;else return;prev()});
+  else if(t.id==='n-vars')d.vars=t.value;else if(t.id==='n-form')d.form=t.value;else if(t.id==='n-tol')d.tol=+t.value;else if(t.id==='n-un')d.un=t.value;else if(t.id==='d-lin')d.linhas=+t.value;else if(t.id==='d-resp')d.resp=t.value;else if(t.id==='m-calc')d.calc=Math.max(1,+t.value||1);else return;prev()});
 $('#ed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=draft,ds=b.dataset,t=$('#e-enun');
-  if(ds.t){d.tipo=ds.t;setSeg();spec();prev();return}
+  if(ds.t){if(ds.t==='mista'){d.tipo='me';d.calc=d.calc>0?d.calc:8}else{d.tipo=ds.t;if(ds.t==='me')d.calc=0}setSeg();spec();prev();return}
   if(ds.w!==undefined){const a=t.selectionStart,z=t.selectionEnd,sel=t.value.slice(a,z)||(ds.w==='$'?'x':'texto');return insertAt(t,a,z,ds.w+sel+ds.w,ds.w.length,ds.w.length+sel.length)}
   if(ds.li!==undefined){const a=t.value.lastIndexOf('\n',t.selectionStart-1)+1,z=t.selectionEnd,blk=t.value.slice(a,z)||'item';const nb=blk.split('\n').map(l=>l.startsWith('- ')?l:'- '+l).join('\n');return insertAt(t,a,z,nb,nb.length,nb.length)}
   if(ds.im!==undefined){$('#e-img').click();return}
@@ -678,7 +680,7 @@ function shrink(f){return new Promise(ok=>{const r=new FileReader();r.onload=()=
 function shrinkSrc(src,type){return new Promise(ok=>{const im=new Image();im.onload=()=>{const s=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL(type==='image/png'?'image/png':'image/jpeg',.85))};im.onerror=()=>ok(src);im.src=src})}
 $('#e-save').onclick=()=>{const d=draft;if(!d.enun.trim())return toast('Escreva o enunciado');
   const q={id:edit||uid(),tipo:d.tipo,disc:d.disc.trim(),per:(d.per||'').trim(),top:d.top.trim(),niv:d.niv,pts:+d.pts||1,enun:d.enun,img:d.img||undefined,fonte:d.fonte||undefined};
-  if(d.tipo==='me'){q.alts=d.alts.filter(a=>a.t.trim()).map(a=>({t:a.t,ok:a.ok?1:undefined}));if(q.alts.length<2)return toast('Informe ao menos duas alternativas');if(!q.alts.some(a=>a.ok))return toast('Marque a alternativa correta')}
+  if(d.tipo==='me'){if(d.calc>0)q.calc=+d.calc;q.alts=d.alts.filter(a=>a.t.trim()).map(a=>({t:a.t,ok:a.ok?1:undefined}));if(q.alts.length<2)return toast('Informe ao menos duas alternativas');if(!q.alts.some(a=>a.ok))return toast('Marque a alternativa correta')}
   if(d.tipo==='vf'){q.vf=d.vf.filter(a=>a.t.trim());if(!q.vf.length)return toast('Informe ao menos um item')}
   if(d.tipo==='num'){Object.assign(q,{vars:d.vars,form:d.form,tol:d.tol,un:d.un});try{evalF(d.form,draw(parseVars(d.vars).vars,rng('x')))}catch(e){return toast('Fórmula: '+e.message)}}
   if(d.tipo==='disc')Object.assign(q,{linhas:d.linhas,resp:d.resp});
@@ -691,9 +693,9 @@ let confirmDel=null;
 function altsHTML(q){if(q.tipo==='me')return`<div class="alts">${q.alts.map((a,k)=>`<span><b class="${a.ok?'c':''}">${L[k]}</b>${tx(a.t)}</span>`).join('')}</div>`;
   if(q.tipo==='vf')return`<div class="alts col">${q.vf.map(x=>`<span><b class="c">${x.v?'V':'F'}</b>${tx(x.t)}</span>`).join('')}</div>`;
   if(q.tipo==='num')return`<p class="hint">Resposta: <code>${esc(q.form)}</code>${q.un?' '+esc(q.un):''} · tolerância ${esc(q.tol)}%</p>`;return''}
-function qCard(q,acts){return`<article class="card ${st.prova.items.some(x=>x.id===q.id)?'in':''}" data-id="${esc(q.id)}"><div class="meta"><i class="t">${TIP[q.tipo]}</i>${q.disc?`<i>${esc(q.disc)}</i>`:''}${q.per?`<i>${esc(q.per)}</i>`:''}${q.top?`<i>${esc(q.top)}</i>`:''}<i>${NIV[q.niv]||''}</i><i>${fmtPts(q.pts||1)}</i>${q.fonte?`<i>${esc(q.fonte)}</i>`:''}${q.warn?`<i class="w" title="${esc(q.warn.join('; '))}">Revisar: ${esc(q.warn[0])}${q.warn.length>1?' (+'+(q.warn.length-1)+')':''}</i>`:''}</div><div class="tx">${tx(q.tipo==='num'?subst(q.enun,draw(parseVars(q.vars).vars,rng('card'+q.id))):q.enun)}</div>${q.img?`<img class="thumb" src="${esc(q.img)}" alt="Figura">`:''}${altsHTML(q)}<div class="btns">${acts}</div></article>`}
-function bank(){const s=$('#f-q').value.toLowerCase(),f={disc:$('#f-disc').value,per:$('#f-per').value,top:$('#f-top').value,niv:$('#f-niv').value,tipo:$('#f-tipo').value},w=$('#f-w').checked,inP=new Set(st.prova.items.map(x=>x.id));
-  const qs=st.qs.filter(q=>(!s||(q.enun+' '+(q.top||'')+' '+(q.fonte||'')).toLowerCase().includes(s))&&Object.entries(f).every(([k,v])=>!v||q[k]===v)&&(!w||q.warn));
+function qCard(q,acts){return`<article class="card ${st.prova.items.some(x=>x.id===q.id)?'in':''}" data-id="${esc(q.id)}"><div class="meta"><i class="t">${tipoL(q)}</i>${q.disc?`<i>${esc(q.disc)}</i>`:''}${q.per?`<i>${esc(q.per)}</i>`:''}${q.top?`<i>${esc(q.top)}</i>`:''}<i>${NIV[q.niv]||''}</i><i>${fmtPts(q.pts||1)}</i>${q.fonte?`<i>${esc(q.fonte)}</i>`:''}${q.warn?`<i class="w" title="${esc(q.warn.join('; '))}">Revisar: ${esc(q.warn[0])}${q.warn.length>1?' (+'+(q.warn.length-1)+')':''}</i>`:''}</div><div class="tx">${tx(q.tipo==='num'?subst(q.enun,draw(parseVars(q.vars).vars,rng('card'+q.id))):q.enun)}</div>${q.img?`<img class="thumb" src="${esc(q.img)}" alt="Figura">`:''}${altsHTML(q)}<div class="btns">${acts}</div></article>`}
+function bank(){const s=$('#f-q').value.toLowerCase(),f={disc:$('#f-disc').value,per:$('#f-per').value,top:$('#f-top').value,niv:$('#f-niv').value,tipo:$('#f-tipo').value},ft=f.tipo;delete f.tipo;const tipoOk=q=>!ft||(ft==='mista'?q.tipo==='me'&&q.calc>0:ft==='me'?q.tipo==='me'&&!(q.calc>0):q.tipo===ft);w=$('#f-w').checked,inP=new Set(st.prova.items.map(x=>x.id));
+  const qs=st.qs.filter(q=>(!s||(q.enun+' '+(q.top||'')+' '+(q.fonte||'')).toLowerCase().includes(s))&&Object.entries(f).every(([k,v])=>!v||q[k]===v)&&tipoOk(q)&&(!w||q.warn));
   $('#cnt').textContent=st.qs.length?(qs.length===st.qs.length?qs.length+' questões.':qs.length+' de '+st.qs.length+' questões.')+(st.qs.some(q=>q.warn)?' '+st.qs.filter(q=>q.warn).length+' marcadas para revisão.':''):'';
   const el=$('#list');
   el.innerHTML=!st.qs.length?`<div class="empty"><h3>Nenhuma questão ainda</h3><p>Traga provas antigas em Word ou PDF (várias de uma vez), cole um texto ou escreva a primeira questão.</p><div class="acts"><button class="btn" data-e="imp">Importar provas</button><button class="btn pri" data-e="nq">Escrever uma questão</button></div></div>`
@@ -871,10 +873,10 @@ function review(){const nw=pend.filter(q=>q._flags.length).length,fixable=pend.f
     if(t.dataset.f==='inc')q._off=!t.checked;else if(t.dataset.f==='enun')q.enun=t.value;else if(t.dataset.f==='alt')q.alts[+t.dataset.k].t=t.value;else if(t.dataset.f==='vf')q.vf[+t.dataset.k].t=t.value;else if(t.dataset.f==='tipo'){conv(q,t.value);drawRv();return}
     q._flags=flags(q);const it=t.closest('[data-p]'),fl=it.querySelector('.fl');if(fl)fl.innerHTML=flHTML(q);if(t.dataset.f==='enun'){const pv=it.querySelector('.rvp');pv.innerHTML=tx(q.enun);math(pv)}};
   $('#rv').onclick=e=>{const b=e.target.closest('button[data-ok]');if(!b)return;const q=pend[+b.closest('[data-p]').dataset.p];q.alts.forEach((a,k)=>a.ok=k===+b.dataset.ok?1:undefined);q._flags=flags(q);drawRv()}}
-function conv(q,t){if(t===q.tipo)return;if(t==='me'&&!q.alts)q.alts=[{t:''},{t:''},{t:''},{t:''}];if(t==='vf'&&!q.vf)q.vf=[{t:'',v:1}];if(t==='disc'){q.linhas=q.linhas||6;q.resp=q.resp||''}q.tipo=t;q._flags=flags(q)}
+function conv(q,t){if(t==='mista'){q.calc=q.calc>0?q.calc:8;t='me'}else if(t==='me')delete q.calc;if(t===q.tipo){q._flags=flags(q);return}if(t==='me'&&!q.alts)q.alts=[{t:''},{t:''},{t:''},{t:''}];if(t==='vf'&&!q.vf)q.vf=[{t:'',v:1}];if(t==='disc'){q.linhas=q.linhas||6;q.resp=q.resp||''}q.tipo=t;q._flags=flags(q)}
 const flHTML=q=>q._flags.length?q._flags.map(x=>`<span>${esc(x)}</span>`).join(''):'<span class="ok">Sem alertas</span>';
 function drawRv(){const w=$('#r-w')?.checked;setTimeout(()=>math($('#rv')),0);
-  $('#rv').innerHTML=pend.map((q,p)=>w&&!q._flags.length?'':`<div class="rvi ${q._off?'off':''}" data-p="${p}"><div class="rvh"><label class="chk" style="margin:0"><input type="checkbox" data-f="inc" ${q._off?'':'checked'}> <b>${esc(q.fonte)}</b></label><select data-f="tipo" aria-label="Tipo">${Object.entries({me:'Múltipla escolha',vf:'V ou F',disc:'Discursiva'}).map(([k,v])=>`<option value="${k}" ${q.tipo===k?'selected':''}>${v}</option>`).join('')}</select></div>
+  $('#rv').innerHTML=pend.map((q,p)=>w&&!q._flags.length?'':`<div class="rvi ${q._off?'off':''}" data-p="${p}"><div class="rvh"><label class="chk" style="margin:0"><input type="checkbox" data-f="inc" ${q._off?'':'checked'}> <b>${esc(q.fonte)}</b></label><select data-f="tipo" aria-label="Tipo">${Object.entries({me:'Objetiva',mista:'Mista',vf:'V ou F',disc:'Discursiva'}).map(([k,v])=>`<option value="${k}" ${(q.tipo==='me'&&q.calc>0?'mista':q.tipo)===k?'selected':''}>${v}</option>`).join('')}</select></div>
     <div class="fl">${flHTML(q)}</div>
     <textarea data-f="enun" aria-label="Enunciado">${esc(q.enun)}</textarea><div class="qprev rvp">${tx(q.enun)}</div>${q.img?`<img class="thumb" src="${esc(q.img)}" alt="Figura importada">`:''}
     ${q.tipo==='me'?q.alts.map((a,k)=>`<div class="alt"><button class="ok" data-ok="${k}" aria-pressed="${!!a.ok}" aria-label="Marcar ${L[k]} como correta">${L[k]}</button><input data-f="alt" data-k="${k}" value="${esc(a.t)}" aria-label="Alternativa ${L[k]}"><span></span></div>`).join(''):''}
@@ -882,7 +884,7 @@ function drawRv(){const w=$('#r-w')?.checked;setTimeout(()=>math($('#rv')),0);
 function commit(){const m={disc:$('#r-disc').value.trim(),per:$('#r-per').value.trim(),top:$('#r-top').value.trim()},niv=$('#r-niv').value;lastMeta=m;
   const take=pend.filter(q=>!q._off&&q.enun.trim());
   const qs=take.map(q=>{const o={id:q.id,tipo:q.tipo,disc:m.disc,per:m.per,top:m.top,niv:q.niv||niv,pts:1,enun:q.enun,fonte:q.fonte};
-    if(q.img)o.img=q.img;if(q.tipo==='me')o.alts=q.alts.filter(a=>a.t.trim());if(q.tipo==='vf')o.vf=q.vf.filter(a=>a.t.trim());if(q.tipo==='disc'){o.linhas=q.linhas||6;o.resp=q.resp||''}
+    if(q.img)o.img=q.img;if(q.tipo==='me'){o.alts=q.alts.filter(a=>a.t.trim());if(q.calc>0)o.calc=q.calc}if(q.tipo==='vf')o.vf=q.vf.filter(a=>a.t.trim());if(q.tipo==='disc'){o.linhas=q.linhas||6;o.resp=q.resp||''}
     const f=flags({...o,_imgx:q._imgx,_vfraw:q._vfraw});if(f.length)o.warn=f;return o});
   st.qs.unshift(...qs);pend=[];close();location.hash='#questoes';refresh();toast(qs.length+' questões importadas'+(qs.filter(q=>q.warn).length?'; '+qs.filter(q=>q.warn).length+' para revisar':''))}
 
