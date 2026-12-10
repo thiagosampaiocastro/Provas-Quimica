@@ -128,8 +128,11 @@ label{display:block;font-size:14px;font-weight:700;color:var(--mut);margin:14px 
 .pk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:10px;border:1px solid var(--ln);border-radius:12px;margin-bottom:8px;cursor:pointer;color:var(--ink);font-weight:400;font-size:15px}
 .pk input{width:22px;height:22px;margin-top:2px;accent-color:var(--gr)}.pk .meta{margin-bottom:6px}.pk .tx{display:block;font-family:'Source Serif 4',Georgia,serif;max-height:6em;overflow:hidden}
 .q .box{border:1px solid #999;min-height:2.2em;margin-top:.4em;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;color:#555}
-.q img{max-width:100%;max-height:420px;display:block;margin:.4em auto}
-.qs.c2 .q img{max-height:300px}
+.q img{max-width:100%;max-height:320px;display:block;margin:.4em auto;object-fit:contain}
+.qs.c2 .q img{max-height:230px}
+.q .en{text-align:justify}
+.q .en p{margin:0 0 .3em}.q .url{word-break:break-all;hyphens:none}.q .en ul{margin:.2em 0 .3em}
+.q ol li{text-align:left}
 .card-r{border:1.5px solid #111;margin-top:8px;padding:6px 10px;font-family:Archivo,sans-serif;break-inside:avoid}
 .card-r h3{display:flex;justify-content:space-between;align-items:center}.card-r h3 em{font-style:normal;border:2px solid #111;padding:0 10px;font-size:1.3em}
 .omrw{margin-top:8px;break-inside:avoid}.omrw svg{display:block;width:100%;height:auto}.omrw p{font:10px Archivo,sans-serif;color:#555;margin:3px 0 0}
@@ -557,7 +560,7 @@ function qHTML(z,an){const q=z.q;let b='';
   if(q.tipo==='vf')b=`<ol>${z.vf.map(x=>`<li><b>(${an?`<span class="ck">${x.v?'V':'F'}</span>`:'&nbsp;&nbsp;&nbsp;'})</b> ${tx(x.t)}</li>`).join('')}</ol>`;
   if(q.tipo==='num')b=an?`<div class="box ans">Resposta: ${esc(z.ans)}</div>`:`<div class="box">Resposta: ________________ ${esc(q.un||'')}</div>`;
   if(q.tipo==='disc')b=an?`<div class="box ans" style="display:block;padding:6px 10px"><b>Resposta esperada:</b> ${tx(q.resp||'—')}</div>`:'<div class="ln"></div>'.repeat(Math.max(1,+q.linhas||5));
-  return`<div class="q"><div class="h">Questão ${z.n} <span>(${fmtPts(z.pts)})</span></div>${tx(z.enun)}${q.img?`<img src="${esc(q.img)}" alt="Figura da questão ${z.n}">`:''}${b}</div>`}
+  return`<div class="q"><div class="h">Questão ${z.n} <span>(${fmtPts(z.pts)})</span></div><div class="en"><p>${tx(z.enun).replace(/(https?:\/\/[^\s<]+)/g,'<span class="url">$1</span>').split('<br>').join('</p><p>')}</p></div>${q.img?`<img src="${esc(q.img)}" alt="Figura da questão ${z.n}">`:''}${b}</div>`}
 function cardHTML(zs,v){const obj=zs.filter(z=>(z.q.tipo==='me'&&z.fmt!=='disc')||z.q.tipo==='vf');if(!obj.length)return'';
   return`<div class="card-r"><h3><span>Cartão-resposta</span>${v?`<em>Versão ${v}</em>`:''}</h3><div class="g">${obj.map(z=>z.q.tipo==='me'?`<div><b>${z.n}</b>${z.alts.map((_,k)=>`<span class="o">${L[k]}</span>`).join('')}</div>`:`<div><b>${z.n}</b>${z.vf.map((_,k)=>`<span style="font-size:.8em">${k+1}</span><span class="o">V</span><span class="o">F</span>`).join('')}</div>`).join('')}</div></div>`}
 function gabHTML(vs){const h=st.prova.h;
