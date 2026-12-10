@@ -1,0 +1,16 @@
+{
+  "name": "corretor-provas-apk",
+  "private": true,
+  "description": "Empacota a pasta corretor/ como app Android (Capacitor). Compilado pelo GitHub Actions.",
+  "scripts": {
+    "prepare-android": "cap add android && node patch-android.mjs && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.1.1",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/cli": "9.1.1",
+    "@capacitor/core": "9.1.1",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/share": "9.0.2"
+  }
+}

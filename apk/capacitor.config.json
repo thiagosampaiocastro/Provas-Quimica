@@ -1,0 +1,6 @@
+{
+  "appId": "io.github.thiagosampaiocastro.corretor",
+  "appName": "Corretor de Provas",
+  "webDir": "../corretor",
+  "android": { "allowMixedContent": false }
+}
