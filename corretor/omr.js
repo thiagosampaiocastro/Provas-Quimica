@@ -33,7 +33,16 @@ const OMR = (() => {
     const mk = [[16, 16], [W - 16 - M, 16], [16, H - 16 - M], [W - 16 - M, H - 16 - M]].map(([x, y]) => ({ x, y, cx: x + M / 2, cy: y + M / 2 }));
     return { W, H, M, bub, mk, R: 14, rpc, cw, y0, qr: { x: 62, y: 58, s: 160 }, qc: [142, 138] };
   }
-  const omrLayout = (rows, layout) => layout === 'v1' ? omrLayoutV1(rows) : omrLayoutV2(rows);
+  /* cartão v3: v2 com a faixa "Nome:" dentro dos marcadores (o app guarda o recorte do nome) */
+  function omrLayoutV3(rows) {
+    const W = 1000, M = 34, y0 = 60, X0 = 250, XW = 715, P = 42, RP = 40, CH = 70, mo = Math.max(2, ...rows.map(r => r.opts)), colW = 62 + mo * P,
+      cols = Math.max(1, Math.min(4, Math.floor(XW / colW))), rpc = Math.max(1, Math.ceil(rows.length / cols)), cw = XW / cols;
+    const H = Math.max(y0 + CH + rpc * RP, y0 + 205) + 52, bub = [];
+    rows.forEach((r, i) => { const c = Math.floor(i / rpc), rr = i % rpc; for (let k = 0; k < r.opts; k++) bub.push({ i, k, x: X0 + c * cw + 58 + k * P + 16, y: y0 + CH + rr * RP + 20 }); });
+    const mk = [[16, 16], [W - 16 - M, 16], [16, H - 16 - M], [W - 16 - M, H - 16 - M]].map(([x, y]) => ({ x, y, cx: x + M / 2, cy: y + M / 2 }));
+    return { W, H, M, bub, mk, R: 14, rpc, cw, y0, CH, nome: { x: X0, y: y0 - 8, w: 965 - X0, h: CH - 8 }, qr: { x: 62, y: 58, s: 160 }, qc: [142, 138] };
+  }
+  const omrLayout = (rows, layout) => layout === 'v1' ? { ...omrLayoutV1(rows), nome: { x: 320, y: 145, w: 620, h: 55 } } : layout === 'v3' ? omrLayoutV3(rows) : omrLayoutV2(rows);
 
   function qrSVG(text, x, y, size) {
     if (!window.qrcode) return '';
@@ -44,12 +53,13 @@ const OMR = (() => {
   }
 
   /* cartão v2, idêntico ao do site; v: letra da versão ou ''; qr: texto do QR */
-  function omrSVG(rows, v, qr) {
-    const lay = omrLayoutV2(rows);
+  function omrSVG(rows, v, qr, layout = 'v3') {
+    const lay = layout === 'v2' ? omrLayoutV2(rows) : omrLayoutV3(rows);
     const txt = (x, y, s, t, w = '400', a = 'start', f = '#111') => `<text x="${x}" y="${y}" font-size="${s}" font-weight="${w}" text-anchor="${a}" fill="${f}" font-family="Arial,Helvetica,sans-serif">${esc(t)}</text>`;
     let g = lay.mk.map(m => `<rect x="${m.x}" y="${m.y}" width="${lay.M}" height="${lay.M}" fill="#000"/>`).join('');
     g += qrSVG(qr, lay.qr.x, lay.qr.y, lay.qr.s);
     g += txt(142, 252, v ? 30 : 22, v ? 'Versão ' + v : 'Prova única', '800', 'middle');
+    if (lay.nome) g += txt(250, lay.y0 + 40, 17, 'Nome:', '700') + `<line x1="${250 + 62}" y1="${lay.y0 + 46}" x2="965" y2="${lay.y0 + 46}" stroke="#111" stroke-width="1.4"/>`;
     rows.forEach((r, i) => { const b = lay.bub.find(x => x.i === i && x.k === 0); g += txt(b.x - 26, b.y + 6, 17, r.lab, '800', 'end'); });
     g += lay.bub.map(b => `<circle cx="${b.x}" cy="${b.y}" r="${lay.R}" fill="none" stroke="#222" stroke-width="1.6"/>` + txt(b.x, b.y + 5, 12, rows[b.i].L[b.k], '700', 'middle', '#9a9a9a')).join('');
     return `<svg viewBox="0 0 ${lay.W} ${lay.H}" width="${lay.W}" height="${lay.H}" xmlns="http://www.w3.org/2000/svg"><rect width="${lay.W}" height="${lay.H}" fill="#fff"/>${g}</svg>`;
@@ -152,6 +162,16 @@ const OMR = (() => {
       Hm = H1; break;
     }
     if (!Hm) return { err: ERR };
+    /* recorte do nome (ou miniatura do cartão quando o modelo não tem faixa de nome) */
+    const rec = lay.nome || { x: 0, y: 0, w: lay.W, h: lay.H }, ow = Math.min(640, Math.round(rec.w * .9)), oh = Math.round(ow * rec.h / rec.w);
+    const oc = document.createElement('canvas'); oc.width = ow; oc.height = oh;
+    const oct = oc.getContext('2d'), od = oct.createImageData(ow, oh);
+    for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
+      const [ix, iy] = Hm(rec.x + x / ow * rec.w, rec.y + y / oh * rec.h), px = Math.round(ix), py = Math.round(iy), o = (y * ow + x) * 4;
+      const gv = px >= 0 && py >= 0 && px < w && py < h ? g[py * w + px] : 255; od.data[o] = od.data[o + 1] = od.data[o + 2] = gv; od.data[o + 3] = 255;
+    }
+    oct.putImageData(od, 0, 0);
+    const nomeImg = oc.toDataURL('image/jpeg', .6);
     const fillOf = b => {
       const [cx, cy] = Hm(b.x, b.y), [ex, ey] = Hm(b.x + lay.R, b.y), r = Math.hypot(ex - cx, ey - cy) * .62, st = Math.max(1, r / 7); let n = 0, d = 0;
       for (let dy = -r; dy <= r; dy += st) for (let dx = -r; dx <= r; dx += st) { if (dx * dx + dy * dy > r * r) continue; const x = Math.round(cx + dx), y = Math.round(cy + dy); if (x < 0 || y < 0 || x >= w || y >= h) continue; n++; d += dark[y * w + x]; }
@@ -160,7 +180,7 @@ const OMR = (() => {
     const meas = lay.bub.map(b => ({ ...b, ...fillOf(b) })), fs = meas.map(m => m.f).sort((a, b) => a - b), base = fs[Math.floor(fs.length * .3)] || 0, thr = Math.max(.4, base + .28);
     /* marks[i]: índice marcado, null = em branco, -1 = mais de uma marca */
     const marks = rows.map((r, i) => { const on = meas.filter(m => m.i === i && m.f >= thr); return on.length === 1 ? on[0].k : on.length > 1 ? -1 : null; });
-    return { marks, meas };
+    return { marks, meas, nomeImg };
   }
 
   function drawMarks(cv, rows, marks, meas) {

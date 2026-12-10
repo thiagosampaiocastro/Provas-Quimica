@@ -1,6 +1,6 @@
 'use strict';
 /* Corretor de Provas: correção de cartões pelo celular. Dados só no aparelho (localStorage). */
-const VERSAO_APP = '1.0.0';
+const VERSAO_APP = '1.1.0';
 const K = 'corretor-provas.v1';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -113,7 +113,7 @@ function lerCanvas(cv) {
   }
   const r = OMR.readMarks(cv, e.rows, qr, p.layout);
   if (r.err) return { err: r.err };
-  return { p, e, marks: r.marks, meas: r.meas, qr: !!qr };
+  return { p, e, marks: r.marks, meas: r.meas, nomeImg: r.nomeImg, qr: !!qr };
 }
 
 /* câmera */
@@ -133,7 +133,7 @@ async function quadro() {
   try {
     const cv = paraCanvas(vd, vd.videoWidth, vd.videoHeight), r = lerCanvas(cv);
     if (r.err) $('#camMsg').textContent = r.err;
-    else { pausado = true; if (navigator.vibrate) navigator.vibrate(60); OMR.drawMarks(cv, r.e.rows, r.marks, r.meas); abrirRevisao({ pid: r.p.pid, key: r.e.key, marks: r.marks, img: cv.toDataURL('image/jpeg', .8), via: 'câmera' }); }
+    else { pausado = true; if (navigator.vibrate) navigator.vibrate(60); OMR.drawMarks(cv, r.e.rows, r.marks, r.meas); abrirRevisao({ pid: r.p.pid, key: r.e.key, marks: r.marks, nomeImg: r.nomeImg, img: cv.toDataURL('image/jpeg', .8), via: 'câmera' }); }
   } catch (e) { $('#camMsg').textContent = 'Falha na leitura: ' + (e.message || e); }
   ocupado = false;
 }
@@ -151,7 +151,7 @@ for (const id of ['#fileCam', '#fileGal']) $(id).onchange = e => {
     const cv = paraCanvas(im, im.naturalWidth, im.naturalHeight), r = lerCanvas(cv);
     if (r.err) { toast(r.err, 5000); return; }
     OMR.drawMarks(cv, r.e.rows, r.marks, r.meas);
-    abrirRevisao({ pid: r.p.pid, key: r.e.key, marks: r.marks, img: cv.toDataURL('image/jpeg', .8), via: 'foto' });
+    abrirRevisao({ pid: r.p.pid, key: r.e.key, marks: r.marks, nomeImg: r.nomeImg, img: cv.toDataURL('image/jpeg', .8), via: 'foto' });
   };
   im.onerror = () => toast('Não consegui abrir esta imagem.');
   im.src = URL.createObjectURL(f);
@@ -175,15 +175,16 @@ function abrirRevisao(o) {
 function desenhaRevisao() {
   const p = db.provas[rv.pid], e = entradaDe(p, rv.key), c = corrige(e.rows, rv.marks);
   const alunosTurma = [...new Set(db.res.filter(r => r.pid === rv.pid && (!rv.turma || r.turma === rv.turma)).map(r => r.aluno).filter(Boolean))];
-  const dup = !rv.id && rv.aluno && db.res.find(r => r.pid === rv.pid && r.aluno.toLowerCase() === rv.aluno.toLowerCase() && (r.turma || '') === (rv.turma || ''));
+  const dup = !rv.id && rv.aluno && db.res.find(r => r.pid === rv.pid && (r.aluno || '').toLowerCase() === rv.aluno.toLowerCase() && (r.turma || '') === (rv.turma || ''));
   const vs = versoes(p);
   $('#revBody').innerHTML = `
     <div class="hd"><div><h2>${esc(p.nome)}</h2><div class="hint">${esc(verLabel(e.v))} · ${esc(rv.via || '')}${rv.id ? ' · salvo' : ''}</div></div><button class="btn sm" value="x" formnovalidate>Fechar</button></div>
     <div class="score">${fmt(c.nota)} <small>de ${fmt(c.max)} · ${c.ok} de ${c.n} certas</small></div>
     ${rv.escolherVersao && vs.length > 1 ? `<div class="seg" role="group" aria-label="Versão">${vs.map(x => `<button type="button" data-rvv="${esc(x.key)}" aria-pressed="${x.key === rv.key}">${esc(x.v || 'Única')}</button>`).join('')}</div>` : ''}
-    ${rv.img ? `<img class="shot" src="${rv.img}" alt="Cartão lido, com as marcações destacadas">` : ''}
+    ${rv.nomeImg ? `<img class="nomeimg" src="${rv.nomeImg}" alt="Nome escrito no cartão">` : ''}
+    ${rv.img ? `<details${rv.id ? '' : ' open'}><summary class="hint">Foto do cartão</summary><img class="shot" src="${rv.img}" alt="Cartão lido, com as marcações destacadas"></details>` : ''}
     <div class="grid2">
-      <div><label for="rvAluno">Aluno</label><input id="rvAluno" list="rvAlunos" value="${esc(rv.aluno)}" placeholder="Nome ou matrícula" autocomplete="off"><datalist id="rvAlunos">${alunosTurma.map(a => `<option value="${esc(a)}">`).join('')}</datalist></div>
+      <div><label for="rvAluno">Aluno ${rv.nomeImg ? '(opcional)' : ''}</label><input id="rvAluno" list="rvAlunos" value="${esc(rv.aluno)}" placeholder="${rv.nomeImg ? 'Pode digitar depois' : 'Nome ou matrícula'}" autocomplete="off"><datalist id="rvAlunos">${alunosTurma.map(a => `<option value="${esc(a)}">`).join('')}</datalist></div>
       <div><label for="rvTurma">Turma</label><input id="rvTurma" value="${esc(rv.turma || '')}" placeholder="Turma" autocomplete="off"></div>
     </div>
     <p class="hint" id="rvDup" style="color:var(--yel)" ${dup ? '' : 'hidden'}>${dup ? `Já existe uma nota de ${esc(dup.aluno)} nesta prova; salvar substitui a anterior.` : ''}</p>
@@ -195,7 +196,7 @@ function desenhaRevisao() {
     <div class="foot">${rv.id ? `<button type="button" class="btn danger" id="rvDel">Excluir</button>` : `<button type="button" class="btn" id="rvDesc">Descartar</button>`}<button type="button" class="btn pri" id="rvSave">${rv.id ? 'Salvar alterações' : dup ? 'Substituir nota' : 'Salvar nota'}</button></div>`;
   $('#rvAluno').oninput = ev => { rv.aluno = ev.target.value; };
   const avisaDup = () => {
-    if (rv.id) return; const a = rv.aluno.trim().toLowerCase(), d = a && db.res.find(r => r.pid === rv.pid && r.aluno.toLowerCase() === a && (r.turma || '') === (rv.turma || ''));
+    if (rv.id) return; const a = rv.aluno.trim().toLowerCase(), d = a && db.res.find(r => r.pid === rv.pid && (r.aluno || '').toLowerCase() === a && (r.turma || '') === (rv.turma || ''));
     $('#rvDup').hidden = !d; $('#rvDup').textContent = d ? `Já existe uma nota de ${d.aluno} nesta prova; salvar substitui a anterior.` : ''; $('#rvSave').textContent = d ? 'Substituir nota' : 'Salvar nota';
   };
   $('#rvAluno').onchange = avisaDup; $('#rvTurma').onchange = avisaDup;
@@ -206,12 +207,13 @@ function desenhaRevisao() {
   const des = $('#rvDesc'); if (des) des.onclick = () => fecharRevisao();
   $('#rvSave').onclick = () => {
     rv.aluno = $('#rvAluno').value.trim(); rv.turma = $('#rvTurma').value.trim();
-    if (!rv.aluno) { $('#rvAluno').focus(); toast('Informe o nome do aluno'); return; }
+    if (!rv.aluno && !rv.nomeImg) { $('#rvAluno').focus(); toast('Informe o nome do aluno'); return; }
     const reg = { id: rv.id || uid(), pid: rv.pid, key: rv.key, v: entradaDe(p, rv.key).v, aluno: rv.aluno, turma: rv.turma, marks: rv.marks, via: rv.via, at: rv.at || agora() };
+    if (rv.nomeImg) reg.nomeImg = rv.nomeImg;
     if (rv.id) db.res = db.res.map(r => r.id === rv.id ? reg : r);
-    else { db.res = db.res.filter(r => !(r.pid === reg.pid && r.aluno.toLowerCase() === reg.aluno.toLowerCase() && (r.turma || '') === (reg.turma || ''))); db.res.unshift(reg); }
+    else { if (reg.aluno) db.res = db.res.filter(r => !(r.pid === reg.pid && r.aluno && r.aluno.toLowerCase() === reg.aluno.toLowerCase() && (r.turma || '') === (reg.turma || ''))); db.res.unshift(reg); }
     if (rv.turma) db.turma = rv.turma;
-    save(); toast(`${reg.aluno}: ${fmt(c.nota)} de ${fmt(c.max)}`); fecharRevisao(); render();
+    save(); toast(`${reg.aluno || 'Nota salva'}: ${fmt(c.nota)} de ${fmt(c.max)}`); fecharRevisao(); render();
   };
 }
 function fecharRevisao() { const d = $('#rev'); if (d.open) d.close(); }
@@ -235,9 +237,9 @@ function renderGabarito() {
       <div class="inline" style="justify-content:space-between;flex-wrap:wrap"><b>${esc(verLabel(e.v))}</b><span class="hint">${e.rows.length} itens · ${fmt(e.rows.reduce((s, r) => s + (+r.pts || 0), 0))} pontos</span></div>
       <p class="hint">Toque na letra certa. “Anular” dá o ponto a todos.</p>
       <div class="rows">${e.rows.map((r, i) => `<div class="row ${r.anul ? 'anul' : ''}"><span class="n">${esc(r.lab)}</span><div class="opts">${r.L.split('').slice(0, r.opts).map((l, k) => `<button data-ga="${i}.${k}" class="${r.ans === k ? 'on key' : ''}" aria-pressed="${r.ans === k}">${l}</button>`).join('')}</div>
-        <div class="side"><input class="pts" type="number" inputmode="decimal" step="0.05" min="0" value="${esc(Math.round(r.pts * 100) / 100)}" data-gp="${i}" aria-label="Pontos do item ${esc(r.lab)}"><label><input type="checkbox" data-gx="${i}" ${r.anul ? 'checked' : ''}>Anular</label></div></div>`).join('')}</div>
+        <div class="side"><input class="pts" type="text" inputmode="decimal" value="${esc(fmt(r.pts))}" data-gp="${i}" aria-label="Pontos do item ${esc(r.lab)}"><label><input type="checkbox" data-gx="${i}" ${r.anul ? 'checked' : ''}>Anular</label></div></div>`).join('')}</div>
       <div class="btns">
-        <span class="inline" style="margin:0;gap:6px"><input id="gVal" type="number" inputmode="decimal" step="0.05" min="0" placeholder="pontos" style="width:96px;min-height:38px" aria-label="Pontos por questão"><button class="btn sm" id="gValOk">Mesmo valor para todas</button></span>
+        <span class="inline" style="margin:0;gap:6px"><input id="gVal" type="text" inputmode="decimal" placeholder="pontos" style="width:96px;min-height:38px" aria-label="Pontos por questão"><button class="btn sm" id="gValOk">Mesmo valor para todas</button></span>
         <button class="btn sm" id="gDist">Dividir um total</button>
         ${p.origem === 'app' ? `<button class="btn sm" id="gAddQ">+ questão</button><button class="btn sm" id="gRmQ" ${e.rows.length < 2 ? 'disabled' : ''}>− última</button><button class="btn sm" id="gOpts">Alternativas: ${e.rows[0] ? e.rows[0].opts : 5}</button>` : ''}
       </div>
@@ -281,7 +283,7 @@ function abrirNova() {
     <div><label for="nNome">Nome</label><input id="nNome" required placeholder="ex.: Química III · 1º bimestre"></div>
     <div class="grid2"><div><label for="nTurma">Turma</label><input id="nTurma" value="${esc(db.turma || '')}"></div><div><label for="nQ">Questões</label><input id="nQ" type="number" inputmode="numeric" min="1" max="120" value="10"></div></div>
     <div class="grid2"><div><label for="nAlt">Alternativas</label><select id="nAlt"><option>2</option><option>3</option><option>4</option><option selected>5</option></select></div><div><label for="nVer">Versões</label><select id="nVer"><option value="1">Única</option><option value="2">A e B</option><option value="3">A, B, C</option><option value="4">A, B, C, D</option></select></div></div>
-    <div><label for="nTot">Valor total</label><input id="nTot" type="number" inputmode="decimal" step="0.5" min="0" value="10"></div>
+    <div><label for="nTot">Valor total</label><input id="nTot" type="text" inputmode="decimal" value="10"></div>
     <p class="hint">Depois de criar, preencha o gabarito de cada versão e imprima os cartões na aba Cartão. Provas montadas no site não precisam ser criadas aqui: importe o banco na aba Dados.</p>
     <div class="foot"><button class="btn" value="x" formnovalidate>Cancelar</button><button type="button" class="btn pri" id="nOk">Criar e preencher gabarito</button></div>`;
   $('#dlgNova').showModal();
@@ -290,7 +292,7 @@ function abrirNova() {
     const nq = Math.max(1, Math.min(120, parseInt($('#nQ').value) || 10)), na = +$('#nAlt').value, nv = +$('#nVer').value, tot = parseFloat(String($('#nTot').value).replace(',', '.')) || nq;
     const pid = 'app' + uid(), pts = Math.round(tot / nq * 1000) / 1000;
     const vers = Array.from({ length: nv }, (_, i) => { const h = uid().slice(0, 6), v = nv > 1 ? L[i] : ''; return { key: v + '.' + h, v, h, ed: true, rows: Array.from({ length: nq }, (_, j) => ({ q: j + 1, lab: String(j + 1), opts: na, ans: -1, pts, L: L.slice(0, na) })) }; });
-    db.provas[pid] = { pid, nome, turma: $('#nTurma').value.trim(), origem: 'app', layout: 'v2', at: agora(), vers };
+    db.provas[pid] = { pid, nome, turma: $('#nTurma').value.trim(), origem: 'app', layout: 'v3', at: agora(), vers };
     db.cur = pid; save(); $('#dlgNova').close(); go('gabarito');
   };
 }
@@ -303,7 +305,7 @@ function renderNotas() {
   const todas = db.res.filter(r => r.pid === p.pid), turmas = [...new Set(todas.map(r => r.turma || ''))].sort();
   if (notaTurma && !turmas.includes(notaTurma)) notaTurma = '';
   const R = todas.filter(r => !notaTurma || (r.turma || '') === notaTurma).map(r => { const e = entradaDe(p, r.key); return { r, e, c: e ? corrige(e.rows, r.marks) : null }; }).filter(x => x.c)
-    .sort((a, b) => a.r.aluno.localeCompare(b.r.aluno, 'pt-BR'));
+    .sort((a, b) => (a.r.aluno ? 0 : 1) - (b.r.aluno ? 0 : 1) || (a.r.aluno || '').localeCompare(b.r.aluno || '', 'pt-BR') || (a.r.at || '').localeCompare(b.r.at || ''));
   const ns = R.map(x => x.c.nota).sort((a, b) => a - b), max = R[0] ? R[0].c.max : 0;
   const med = ns.length ? ns.reduce((s, x) => s + x, 0) / ns.length : 0, mediana = ns.length ? (ns.length % 2 ? ns[(ns.length - 1) / 2] : (ns[ns.length / 2 - 1] + ns[ns.length / 2]) / 2) : 0;
   /* acerto por item, em cada versão */
@@ -314,14 +316,16 @@ function renderNotas() {
     ${R.length ? `
     <div class="stats"><div><b>${R.length}</b><span>cartões</span></div><div><b>${fmt(med)}</b><span>média</span></div><div><b>${fmt(mediana)}</b><span>mediana</span></div><div><b>${fmt(ns.at(-1))}</b><span>maior de ${fmt(max)}</span></div></div>
     <div class="card" style="padding:6px 10px"><table><thead><tr><th>Aluno</th><th>Ver.</th><th class="n">Acertos</th><th class="n">Nota</th></tr></thead><tbody>
-      ${R.map(x => `<tr data-rid="${esc(x.r.id)}"><td>${esc(x.r.aluno)}${!notaTurma && x.r.turma && turmas.length > 1 ? `<br><small class="hint">${esc(x.r.turma)}</small>` : ''}</td><td>${esc(x.r.v || '—')}</td><td class="n">${x.c.ok}/${x.c.n}</td><td class="n"><b>${fmt(x.c.nota)}</b></td></tr>`).join('')}
+      ${R.map(x => `<tr data-rid="${esc(x.r.id)}"><td>${x.r.nomeImg ? `<img class="nomemini" src="${x.r.nomeImg}" alt="Nome escrito">` : ''}${x.r.aluno ? `<div>${esc(x.r.aluno)}</div>` : x.r.nomeImg ? '' : '—'}${!notaTurma && x.r.turma && turmas.length > 1 ? `<br><small class="hint">${esc(x.r.turma)}</small>` : ''}</td><td>${esc(x.r.v || '—')}</td><td class="n">${x.c.ok}/${x.c.n}</td><td class="n"><b>${fmt(x.c.nota)}</b></td></tr>`).join('')}
     </tbody></table></div>
-    <div class="btns"><button class="btn pri" id="nCsv">Exportar planilha (.csv)</button><button class="btn" id="nCopy">Copiar notas</button></div>
+    <div class="btns"><button class="btn pri" id="nPdf">Lista com nomes (PDF)</button><button class="btn" id="nCsv">Planilha (.csv)</button><button class="btn" id="nCopy">Copiar notas</button></div>
+    <p class="hint">A lista em PDF traz a imagem do nome escrito no cartão ao lado da nota. Toque numa linha para digitar o nome, se quiser que ele saia na planilha.</p>
     <div class="card"><h2>Acerto por item</h2><p class="hint">Percentual de acerto de cada item. Em vermelho, abaixo de 30%: vale revisar o gabarito ou o conteúdo.</p>
       ${Object.values(porVer).sort((a, b) => a.e.v.localeCompare(b.e.v)).map(pv => `<h3>${esc(verLabel(pv.e.v))} <span class="hint">(${pv.n})</span></h3><div class="items">${pv.e.rows.map((r, i) => { const pc = Math.round(pv.ok[i] / pv.n * 100); return `<span class="${pc < 30 && !r.anul ? 'lo' : ''}">${esc(r.lab)}: ${r.anul ? 'anulada' : pc + '%'}</span>`; }).join('')}</div>`).join('')}
     </div>` : `<p class="empty">Nenhuma nota salva para esta prova${notaTurma ? ' nesta turma' : ''}.</p>`}`;
   $$('[data-nt]').forEach(b => b.onclick = () => { notaTurma = b.dataset.nt; renderNotas(); });
   $$('[data-rid]').forEach(tr => tr.onclick = () => { const r = db.res.find(x => x.id === tr.dataset.rid); abrirRevisao({ ...r, via: r.via, escolherVersao: true }); });
+  const pdfN = $('#nPdf'); if (pdfN) pdfN.onclick = () => notasPDF(p, R, notaTurma);
   const csvLinhas = () => {
     const q = s => { s = String(s ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, n = x => String(x).replace('.', ',');
     const maxItens = Math.max(0, ...R.map(x => x.e.rows.length));
@@ -330,7 +334,32 @@ function renderNotas() {
   };
   const nomeArq = () => (p.nome + (notaTurma ? ' ' + notaTurma : '')).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() + '-notas.csv';
   const bc = $('#nCsv'); if (bc) bc.onclick = () => salvarArquivo(nomeArq(), '﻿' + csvLinhas(), 'text/csv');
-  const cp = $('#nCopy'); if (cp) cp.onclick = async () => { const t = R.map(x => x.r.aluno + '\t' + fmt(x.c.nota)).join('\n'); try { await navigator.clipboard.writeText(t); toast('Notas copiadas: cole na planilha ou no diário'); } catch (e) { salvarArquivo(nomeArq().replace('.csv', '.txt'), t, 'text/plain'); } };
+  const cp = $('#nCopy'); if (cp) cp.onclick = async () => { const t = R.map(x => (x.r.aluno || '') + '\t' + fmt(x.c.nota)).join('\n'); try { await navigator.clipboard.writeText(t); toast('Notas copiadas: cole na planilha ou no diário'); } catch (e) { salvarArquivo(nomeArq().replace('.csv', '.txt'), t, 'text/plain'); } };
+}
+
+/* lista de notas em PDF (A4), com o recorte do nome de cada cartão */
+async function notasPDF(p, R, turma) {
+  try {
+    const PW = 1240, PH = 1754, M = 70, LH = 92, cab = 170, porPag = Math.floor((PH - cab - M) / LH), pags = [];
+    const carrega = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+    for (let i0 = 0; i0 < Math.max(1, R.length); i0 += porPag) {
+      const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH; const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PW, PH); ctx.fillStyle = '#111';
+      ctx.font = 'bold 34px Arial'; ctx.fillText(p.nome, M, 90); ctx.font = '24px Arial'; ctx.fillStyle = '#444';
+      ctx.fillText([turma || p.turma, R.length + ' cartões', 'página ' + (pags.length + 1)].filter(Boolean).join(' · '), M, 130);
+      ctx.font = 'bold 22px Arial'; ctx.fillText('Nome (como escrito no cartão)', M, cab - 8); ctx.textAlign = 'right'; ctx.fillText('Versão', PW - M - 190, cab - 8); ctx.fillText('Nota', PW - M, cab - 8); ctx.textAlign = 'left';
+      for (let j = 0; j < porPag && i0 + j < R.length; j++) {
+        const x = R[i0 + j], y = cab + j * LH; ctx.fillStyle = '#ccc'; ctx.fillRect(M, y, PW - 2 * M, 1.5);
+        if (x.r.nomeImg) { const im = await carrega(x.r.nomeImg); if (im) { const hh = LH - 16, ww = Math.min(760, im.width * hh / im.height); ctx.drawImage(im, M, y + 8, ww, hh); } }
+        ctx.fillStyle = '#111'; ctx.font = '26px Arial';
+        if (x.r.aluno) ctx.fillText(x.r.aluno, x.r.nomeImg ? M + 780 - 10 - Math.min(0, 0) : M, y + LH / 2 + 9, x.r.nomeImg ? 200 : 760);
+        ctx.textAlign = 'right'; ctx.fillText(x.r.v || '—', PW - M - 190, y + LH / 2 + 9); ctx.font = 'bold 30px Arial'; ctx.fillText(fmt(x.c.nota) + ' / ' + fmt(x.c.max), PW - M, y + LH / 2 + 10); ctx.textAlign = 'left';
+      }
+      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .85)); pags.push({ w: PW, h: PH, jpg: new Uint8Array(await blob.arrayBuffer()) });
+      if (!R.length) break;
+    }
+    salvarArquivo(`notas-${nomeArqProva(p)}${turma ? '-' + turma.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase() : ''}.pdf`, pdfDeJpegs(pags), 'application/pdf');
+  } catch (err) { toast('Não consegui gerar o PDF: ' + (err.message || err)); }
 }
 
 /* ---------- CARTÃO ---------- */
@@ -338,10 +367,11 @@ let cartaoVer = null;
 /* desenha um cartão (cabeçalho + SVG) num canvas 2D, a partir de y, largura 1000 unidades */
 const CAB = 110;
 async function desenhaCartao(ctx, p, svg, y) {
+  const comNome = p.layout !== 'v3';
   const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
   const s1 = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, W = +s1.getAttribute('width'), H = +s1.getAttribute('height');
   ctx.fillStyle = '#111'; ctx.font = 'bold 26px Arial'; ctx.fillText(p.nome + (p.turma ? ' · ' + p.turma : ''), 20, y + 36);
-  ctx.font = '22px Arial'; ctx.fillText('Nome:', 20, y + 86); ctx.fillText('Nº:', 760, y + 86); ctx.fillRect(90, y + 90, 650, 1.5); ctx.fillRect(800, y + 90, 180, 1.5);
+  if (comNome) { ctx.font = '22px Arial'; ctx.fillText('Nome:', 20, y + 86); ctx.fillText('Nº:', 760, y + 86); ctx.fillRect(90, y + 90, 650, 1.5); ctx.fillRect(800, y + 90, 180, 1.5); }
   ctx.drawImage(img, 0, y + CAB, W, H);
   return CAB + H;
 }
@@ -371,9 +401,10 @@ function renderCartao() {
   if (!p) { box.innerHTML = '<p class="empty">Nenhuma prova.</p>'; return; }
   const vs = versoes(p); if (!vs.some(e => e.key === cartaoVer)) cartaoVer = vs[0] ? vs[0].key : null;
   const e = entradaDe(p, cartaoVer); if (!e) { box.innerHTML = '<p class="empty">Sem versões.</p>'; return; }
-  const svg = OMR.omrSVG(e.rows, vs.length > 1 ? e.v : '', OMR.payload(p.pid, e.v, e.h));
+  if (p.layout === 'v1') { box.innerHTML = '<p class="empty">Esta prova usa o cartão antigo do site. Para um cartão novo, monte a prova de novo no site.</p>'; return; }
+  const svg = OMR.omrSVG(e.rows, vs.length > 1 ? e.v : '', OMR.payload(p.pid, e.v, e.h), p.layout);
   const H = +svg.match(/height="(\d+(?:\.\d+)?)"/)[1], GAP = 60, porFolha = Math.max(1, Math.floor((1414 + GAP) / (CAB + H + GAP)));
-  const cab = `<div style="font:15px Arial,sans-serif;color:#111;padding:4px 6px 8px"><b style="font-size:17px">${esc(p.nome)}</b>${p.turma ? ' · ' + esc(p.turma) : ''}<div style="display:flex;gap:16px;margin-top:10px"><span style="flex:3;border-bottom:1px solid #111">Nome:</span><span style="flex:1;border-bottom:1px solid #111">Nº:</span></div></div>`;
+  const cab = `<div style="font:15px Arial,sans-serif;color:#111;padding:4px 6px 8px"><b style="font-size:17px">${esc(p.nome)}</b>${p.turma ? ' · ' + esc(p.turma) : ''}${p.layout === 'v3' ? '' : '<div style="display:flex;gap:16px;margin-top:10px"><span style="flex:3;border-bottom:1px solid #111">Nome:</span><span style="flex:1;border-bottom:1px solid #111">Nº:</span></div>'}</div>`;
   box.innerHTML = `
     ${vs.length > 1 ? `<div class="seg" role="group" aria-label="Versão">${vs.map(x => `<button data-cv="${esc(x.key)}" aria-pressed="${x.key === cartaoVer}">${esc(x.v)}</button>`).join('')}</div>` : ''}
     <div class="sheet">${cab}${svg}</div>
@@ -432,8 +463,8 @@ function importar(d) {
     for (const [pid, ent] of Object.entries(d.keys)) {
       if (!ent || !ent.v) continue;
       let p = db.provas[pid];
-      if (!p) { p = db.provas[pid] = { pid, nome: ent.nome || 'Prova', turma: ent.turma || '', origem: 'site', layout: ent.layout === 'v2' ? 'v2' : 'v1', at: ent.at || agora(), vers: [] }; nP++; }
-      if (!p.edNome) p.nome = ent.nome || p.nome; if (ent.turma && !p.turma) p.turma = ent.turma; p.layout = ent.layout === 'v2' ? 'v2' : 'v1'; if (ent.at) p.at = ent.at;
+      if (!p) { p = db.provas[pid] = { pid, nome: ent.nome || 'Prova', turma: ent.turma || '', origem: 'site', layout: (['v2', 'v3'].includes(ent.layout) ? ent.layout : 'v1'), at: ent.at || agora(), vers: [] }; nP++; }
+      if (!p.edNome) p.nome = ent.nome || p.nome; if (ent.turma && !p.turma) p.turma = ent.turma; p.layout = (['v2', 'v3'].includes(ent.layout) ? ent.layout : 'v1'); if (ent.at) p.at = ent.at;
       for (const [key, rows] of Object.entries(ent.v)) {
         if (!Array.isArray(rows) || !rows.length) continue;
         const i = key.lastIndexOf('.'), v = key.slice(0, i), h = key.slice(i + 1);
