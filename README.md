@@ -8,6 +8,8 @@ Site estático para elaborar provas de Química: banco de questões com LaTeX e 
 - **Banco de exemplos**: questões-modelo de várias áreas da Química.
 - **Montar prova**: cabeçalho, sorteio por nível, versões A–D com semente reprodutível, cartão-resposta, gabarito; exporta PDF (impressão), LaTeX e JSON.
 - **Minhas provas**: salvar, reabrir e duplicar provas.
+- **Folha de respostas com QR code**: cada versão sai com uma folha de leitura (QR + quatro marcadores de canto + bolhas).
+- **Corrigir**: lê a folha pela câmera do celular ou por foto, identifica prova e versão pelo QR e corrige as objetivas com o gabarito certo; resultados exportáveis em CSV.
 
 ## Uso
 Abra `index.html` no navegador ou publique pelo GitHub Pages (Settings → Pages → Deploy from branch → `main` / root). Os dados ficam no `localStorage` do navegador; use o backup .json para transferir entre dispositivos.

@@ -134,9 +134,24 @@ label{display:block;font-size:14px;font-weight:700;color:var(--mut);margin:14px 
 .rvi{border:1px solid var(--ln);border-radius:12px;padding:12px;margin-top:12px}
 .rvi.off{opacity:.5}
 .rvh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}.rvh select{width:auto;min-height:38px}
-.rvi textarea{min-height:110px;margin:8px 0;font-size:15px}
+.rvi textarea{min-height:110px;margin:8px 0 0;font-size:14px;font-family:ui-monospace,Menlo,monospace}
+.rvp{margin:8px 0;font-size:16px}
 .fl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.fl span{font-size:13px;padding:2px 10px;border-radius:999px;background:light-dark(#fde8e6,#3a1a18);color:var(--red)}.fl span.ok{background:var(--grs);color:var(--ink)}
 .wtx{color:var(--red)}
+/* etapas, correção, folha de respostas */
+.stp{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--pn);font-size:14px;margin-right:6px}
+.more{margin-top:12px}.more summary{cursor:pointer;font-weight:700;color:var(--mut);min-height:32px;display:flex;align-items:center}
+a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+.grid2.rev{grid-template-columns:minmax(0,1fr) minmax(0,420px)}
+@media(max-width:900px){.grid2.rev{grid-template-columns:minmax(0,1fr)}}
+.camw{position:relative}.camw video{width:100%;border-radius:10px;background:#000;display:block}.camw .btn{position:absolute;top:10px;right:10px}
+.cv{width:100%;height:auto;border-radius:10px;display:block;margin-top:10px}
+.score{font-size:44px;font-weight:800;line-height:1}.score small{font-size:18px;color:var(--mut);font-weight:600}
+.rq{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:12px}
+.rq span{border-radius:8px;padding:4px 8px;font-size:14px;background:var(--sub)}
+.rq .ok{background:var(--grs)}.rq .no{background:light-dark(#fde8e6,#3a1a18);color:var(--red)}.rq .bl{background:light-dark(#fff3d6,#3a3016)}
+.rtab{width:100%;border-collapse:collapse;font-size:14px}.rtab td,.rtab th{padding:6px 4px;border-bottom:1px solid var(--ln);text-align:left}.rtab td.n{text-align:right;white-space:nowrap}
+.omr{display:block;width:100%;height:auto;margin-top:6px}
 /* modais */
 .mod{position:fixed;inset:0;background:#0d1a1480;display:none;place-items:center;z-index:20;padding:16px}
 .mod.on{display:grid}
@@ -181,7 +196,7 @@ label{display:block;font-size:14px;font-weight:700;color:var(--mut);margin:14px 
 @media print{
   @page{size:A4;margin:14mm}
   body{background:#fff}
-  .bar,.noprint,.ph,.mod,.toast,.dtop,#v-questoes,#v-exemplos,#v-provas{display:none!important}
+  .bar,.noprint,.ph,.mod,.toast,.dtop,#v-questoes,#v-exemplos,#v-provas,#v-corrigir{display:none!important}
   main{padding:0;max-width:none}
   #v-prova.on,.grid2{display:block}
   .paper{box-shadow:none;padding:0;max-width:none}
@@ -197,6 +212,7 @@ label{display:block;font-size:14px;font-weight:700;color:var(--mut);margin:14px 
     <a href="#exemplos" id="t-exemplos">Banco de exemplos</a>
     <a href="#prova" id="t-prova">Montar prova</a>
     <a href="#provas" id="t-provas">Minhas provas</a>
+    <a href="#corrigir" id="t-corrigir">Corrigir</a>
   </nav>
   <span class="sp"></span>
   <small id="stat"></small>
@@ -225,82 +241,103 @@ label{display:block;font-size:14px;font-weight:700;color:var(--mut);margin:14px 
 </section>
 
 <section class="view" id="v-prova">
-  <div class="ph"><div><h2>Montar prova</h2><p>Cabeçalho, questões, versões e exportação. A folha ao lado se atualiza enquanto você edita.</p></div>
+  <div class="ph"><div><h2>Montar prova</h2><p>A folha ao lado se atualiza enquanto você edita.</p></div>
     <div class="acts"><button class="btn" id="sv">Salvar em Minhas provas</button><button class="btn pri" id="pr">Imprimir ou salvar PDF</button></div></div>
   <div class="grid2">
   <div class="noprint">
     <div class="pnl">
-      <h2>Cabeçalho</h2>
-      <label for="h-inst">Instituição</label><input id="h-inst" data-h="inst">
+      <h2><span><span class="stp">1</span> Dados da prova</span></h2>
+      <label for="h-tit">Título da prova</label><input id="h-tit" data-h="tit" placeholder="ex.: Avaliação 1 · Funções orgânicas">
       <div class="row">
         <div><label for="h-disc">Disciplina</label><input id="h-disc" data-h="disc"></div>
-        <div><label for="h-tit">Avaliação</label><input id="h-tit" data-h="tit"></div>
-      </div>
-      <div class="row">
-        <div><label for="h-prof">Docente</label><input id="h-prof" data-h="prof"></div>
-        <div><label for="h-turma">Turma</label><input id="h-turma" data-h="turma"></div>
+        <div><label for="h-turma">Turma ou série</label><input id="h-turma" data-h="turma" placeholder="ex.: Química 2026/1"></div>
       </div>
       <div class="row">
         <div><label for="h-data">Data</label><input id="h-data" type="date" data-h="data"></div>
-        <div><label for="h-dur">Duração</label><input id="h-dur" data-h="dur"></div>
+        <div><label for="vt">Valor total</label><input id="vt" type="number" step="0.5" min="0" value="10" data-h="vt"></div>
       </div>
-      <label for="h-ins">Instruções</label><textarea id="h-ins" data-h="ins" style="font-family:inherit;font-size:15px"></textarea>
+      <details class="more"><summary>Instituição, docente, duração e instruções</summary>
+        <label for="h-inst">Instituição</label><input id="h-inst" data-h="inst">
+        <div class="row">
+          <div><label for="h-prof">Docente</label><input id="h-prof" data-h="prof"></div>
+          <div><label for="h-dur">Duração</label><input id="h-dur" data-h="dur"></div>
+        </div>
+        <label for="h-ins">Instruções</label><textarea id="h-ins" data-h="ins"></textarea>
+      </details>
     </div>
     <div class="pnl">
-      <h2>Questões na prova <span id="selc"></span></h2>
+      <h2><span><span class="stp">2</span> Questões</span> <span id="selc"></span></h2>
+      <p class="hint" style="margin:0 0 4px">Use “Pôr na prova” em Minhas questões ou sorteie abaixo.</p>
       <ul class="sel" id="sel"></ul>
-      <div class="tot"><span>Valor total</span><span id="tot"></span></div>
-      <div class="row" style="align-items:end">
-        <div><label for="vt">Distribuir igualmente</label><input id="vt" type="number" step="0.5" min="0" value="10"></div>
-        <div><button class="btn" id="dist" style="width:100%">Distribuir</button></div>
-      </div>
+      <div class="tot"><span>Soma dos valores</span><span id="tot"></span></div>
+      <div class="btns"><button class="btn sm" id="dist">Dividir o valor total igualmente</button><a class="btn sm lnk" href="#questoes">Escolher nas minhas questões</a></div>
+      <details class="more"><summary>Sortear questões</summary>
+        <div class="row">
+          <div><label for="s-disc">Área</label><select id="s-disc"></select></div>
+          <div><label for="s-top">Conteúdo</label><select id="s-top"></select></div>
+        </div>
+        <div class="row">
+          <div><label for="s-f">Fáceis</label><input id="s-f" type="number" min="0" value="1"></div>
+          <div><label for="s-m">Médias</label><input id="s-m" type="number" min="0" value="1"></div>
+          <div><label for="s-d">Difíceis</label><input id="s-d" type="number" min="0" value="1"></div>
+        </div>
+        <div class="btns"><button class="btn pri sm" id="sort">Sortear e pôr na prova</button></div>
+        <p class="hint" id="sortmsg">Sorteia apenas questões que ainda não estão na prova.</p>
+      </details>
     </div>
     <div class="pnl">
-      <h2>Sorteio do banco</h2>
+      <h2><span><span class="stp">3</span> Versões e folha de respostas</span></h2>
       <div class="row">
-        <div><label for="s-disc">Área</label><select id="s-disc"></select></div>
-        <div><label for="s-top">Tópico</label><select id="s-top"></select></div>
-      </div>
-      <div class="row">
-        <div><label for="s-f">Fáceis</label><input id="s-f" type="number" min="0" value="1"></div>
-        <div><label for="s-m">Médias</label><input id="s-m" type="number" min="0" value="1"></div>
-        <div><label for="s-d">Difíceis</label><input id="s-d" type="number" min="0" value="1"></div>
-      </div>
-      <div class="btns"><button class="btn pri" id="sort">Sortear e pôr na prova</button></div>
-      <p class="hint" id="sortmsg">Sorteia apenas questões que ainda não estão na prova.</p>
-    </div>
-    <div class="pnl">
-      <h2>Versões e diagramação</h2>
-      <div class="row">
-        <div><label for="o-ver">Versões</label><select id="o-ver" data-o="ver"><option value="1">Única</option><option value="2">A e B</option><option value="3">A a C</option><option value="4">A a D</option></select></div>
-        <div><label for="o-seed">Semente</label><input id="o-seed" data-o="seed"></div>
+        <div><label for="o-ver">Versões</label><select id="o-ver" data-o="ver"><option value="1">Uma só</option><option value="2">A e B</option><option value="3">A a C</option><option value="4">A a D</option></select></div>
+        <div><label for="o-card">Folha de respostas</label><select id="o-card" data-o="card"><option value="qr">Com QR code, para correção</option><option value="top">Cartão simples no início</option><option value="none">Não incluir</option></select></div>
       </div>
       <label class="chk"><input type="checkbox" data-o="shq"> Embaralhar a ordem das questões</label>
       <label class="chk"><input type="checkbox" data-o="sha"> Embaralhar alternativas</label>
-      <label class="chk"><input type="checkbox" data-o="card"> Incluir cartão-resposta</label>
       <div class="row">
         <div><label for="o-col">Colunas</label><select id="o-col" data-o="col"><option value="1">Uma</option><option value="2">Duas</option></select></div>
-        <div><label for="o-fs">Fonte</label><select id="o-fs" data-o="fs"><option>9</option><option>10</option><option>11</option><option>12</option><option>14</option><option>16</option><option>20</option></select></div>
+        <div><label for="o-fs">Tamanho da letra</label><select id="o-fs" data-o="fs"><option value="9">9 pt (economiza folhas)</option><option value="10">10 pt</option><option value="11">11 pt (normal)</option><option value="12">12 pt</option><option value="14">14 pt (grande)</option><option value="16">16 pt</option><option value="20">20 pt (ampliada)</option></select></div>
       </div>
-      <p class="hint">A semente torna o embaralhamento e os valores das questões parametrizadas reprodutíveis: mesma semente, mesmas versões.</p>
+      <details class="more"><summary>Semente do embaralhamento</summary>
+        <label for="o-seed">Semente</label><input id="o-seed" data-o="seed">
+        <p class="hint">Mesma semente, mesmas versões. Troque para gerar versões novas.</p>
+      </details>
     </div>
     <div class="pnl">
-      <h2>Exportar</h2>
+      <h2><span><span class="stp">4</span> Imprimir e corrigir</span></h2>
       <div class="btns" style="margin-top:0">
-                <button class="btn" id="tex">LaTeX (.tex)</button>
+        <button class="btn pri" id="pr2">PDF da prova</button>
+        <button class="btn" id="prg">PDF do gabarito</button>
+        <a class="btn lnk" href="#corrigir">Corrigir com a câmera</a>
+        <button class="btn" id="tex">LaTeX (.tex)</button>
         <button class="btn" id="bk">Backup (.json)</button>
       </div>
-      <p class="hint">Para gerar PDF, use “Imprimir ou salvar PDF” no topo e escolha “Salvar como PDF”. Sai “Salvar como PDF”. Sai o que estiver selecionado em “Mostrar”, acima da folha (uma versão, todas ou o gabarito).</p>
+      <p class="hint">Na janela de impressão, escolha “Salvar como PDF”. Cada versão sai com a sua folha de respostas; o QR code identifica a prova e a versão, e a correção usa o gabarito certo automaticamente.</p>
     </div>
   </div>
   <div class="desk">
     <div class="dtop noprint">
       <label for="show" style="margin:0">Mostrar</label>
       <select id="show"></select>
-      
     </div>
     <div id="sheet"></div>
   </div>
+  </div>
+</section>
+
+<section class="view" id="v-corrigir">
+  <div class="ph"><div><h2>Corrigir</h2><p>Aponte a câmera para a folha de respostas ou envie uma foto. O QR code diz qual prova e versão; as bolhas são lidas e comparadas com o gabarito daquela versão.</p></div>
+    <div class="acts"><button class="btn" id="cam">Abrir câmera</button><button class="btn pri" id="foto">Enviar foto</button><input type="file" id="fotof" accept="image/*" capture="environment" hidden></div></div>
+  <div class="grid2 rev">
+    <div class="pnl">
+      <div id="camw" class="camw" hidden><video id="vid" playsinline muted></video><button class="btn sm" id="camx">Fechar câmera</button></div>
+      <canvas id="cv" class="cv" hidden></canvas>
+      <div id="scanmsg" class="empty" style="padding:28px 16px"><h3>Nenhuma folha lida ainda</h3><p>Fotografe de cima, com a folha inteira e os quatro quadrados pretos dos cantos visíveis, em lugar bem iluminado.</p></div>
+    </div>
+    <div>
+      <div class="pnl" id="res"><h2>Resultado</h2><p class="hint">O resultado aparece aqui depois da leitura.</p></div>
+      <div class="pnl"><h2>Resultados salvos <span id="rcnt"></span></h2><div id="rlist"></div>
+        <div class="btns"><button class="btn sm" id="rcsv">Copiar planilha (CSV)</button><button class="btn sm red" id="rclr">Apagar resultados</button></div></div>
+    </div>
   </div>
 </section>
 
@@ -380,10 +417,11 @@ label{display:block;font-size:14px;font-weight:700;color:var(--mut);margin:14px 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/mhchem.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const AREAS=['Química Geral','Química Inorgânica','Química Orgânica','Físico-Química','Química Analítica','Química Computacional','Bioquímica','Química Ambiental'];
+const AREAS=['Química I','Química II','Química III','Química Aplicada','Química Geral'];
 const K='elaborador-provas.v1',L='ABCDEFGH',NIV={f:'Fácil',m:'Médio',d:'Difícil'},TIP={me:'Múltipla escolha',vf:'V ou F',num:'Numérica',disc:'Discursiva'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -404,11 +442,12 @@ function sampleQs(){
   ]}
 function sample(){const qs=sampleQs(),pick=['ex-g1','ex-g2','ex-o1','ex-f1','ex-c3','ex-c5'];
   return {qs,prova:{h:{inst:'Universidade · Instituto de Química',disc:'Química',tit:'Avaliação 1',prof:'',turma:'',data:today(),dur:'100 min',ins:'Responda à caneta. Justifique os cálculos nas questões numéricas.\nÉ permitido o uso de calculadora científica.'},
-    items:qs.filter(q=>pick.includes(q.id)).map(q=>({id:q.id,pts:q.pts})),o:{ver:'2',seed:'2026',shq:true,sha:true,card:true,col:'1',fs:'11'}}};
+    items:qs.filter(q=>pick.includes(q.id)).map(q=>({id:q.id,pts:q.pts})),o:{ver:'2',seed:'2026',shq:true,sha:true,card:'qr',col:'1',fs:'11'}}};
 }
 let st;
 try{st=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!st||!Array.isArray(st.qs))st=sample();
+if(st.prova.o.card===true)st.prova.o.card='qr';else if(st.prova.o.card===false||st.prova.o.card===undefined)st.prova.o.card='none';
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){toast('Não foi possível salvar neste navegador')}};
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
@@ -499,10 +538,10 @@ function sheet(){
   sh.innerHTML=(vs.length>1?vs.map(v=>`<option value="${v}">Versão ${v}</option>`).join('')+'<option value="all">Todas as versões</option>':'<option value="A">Prova</option>')+'<option value="gab">Gabarito</option><option value="allg">Tudo (provas e gabarito)</option>';
   sh.value=[...sh.options].some(x=>x.value===cur)?cur:sh.options[0].value;
   const tot=p.items.reduce((s,i)=>s+(+i.pts||0),0),sel=sh.value;
-  const one=v=>{const zs=build(v);return`<div class="paper" style="--fs:${p.o.fs}pt">${headHTML(p.h,vs.length>1?v:'',tot)}${p.h.ins?`<div class="ins">${tx(p.h.ins)}</div>`:''}${p.o.card?cardHTML(zs):''}<div class="qs ${p.o.col==='2'?'c2':''}">${zs.length?zs.map(qHTML).join(''):'<p class="empty">Nenhuma questão na prova. Adicione pelo banco ou pelo sorteio.</p>'}</div></div>`};
+  const one=v=>{const zs=build(v);return`<div class="paper" style="--fs:${p.o.fs}pt">${headHTML(p.h,vs.length>1?v:'',tot)}${p.h.ins?`<div class="ins">${tx(p.h.ins)}</div>`:''}${p.o.card==='top'?cardHTML(zs):''}<div class="qs ${p.o.col==='2'?'c2':''}">${zs.length?zs.map(qHTML).join(''):'<p class="empty">Nenhuma questão na prova. Adicione pelo banco ou pelo sorteio.</p>'}</div></div>${p.o.card==='qr'?omrPaper(v,zs,vs.length>1):''}`};
   const el=$('#sheet');
   el.innerHTML=sel==='gab'?gabHTML(vs):sel==='all'?vs.map(one).join(''):sel==='allg'?vs.map(one).join('')+gabHTML(vs):one(sel);
-  math(el)}
+  math(el);clearTimeout(sheet.t);sheet.t=setTimeout(save,800)}
 
 /* ---------- painel da prova ---------- */
 function selList(){const p=st.prova;
@@ -512,12 +551,12 @@ function selList(){const p=st.prova;
   $('#tot').textContent=fmtPts(p.items.reduce((s,i)=>s+(+i.pts||0),0))}
 function fillSelect(el,vals,all){const c=el.value;el.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');if(vals.includes(c))el.value=c}
 const uniq=k=>[...new Set(st.qs.map(q=>q[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
-function lists(){fillSelect($('#s-disc'),uniq('disc'),'Todas');fillSelect($('#f-disc'),uniq('disc'),'Todas as áreas');fillSelect($('#f-per'),uniq('per'),'Todos os períodos');fillSelect($('#f-top'),uniq('top'),'Todos os conteúdos');$('#dl-per').innerHTML=uniq('per').map(v=>`<option value="${esc(v)}">`).join('');
+function lists(){const ar=[...new Set([...AREAS,...uniq('disc')])];fillSelect($('#s-disc'),ar,'Todas');fillSelect($('#f-disc'),ar,'Todas as áreas');fillSelect($('#f-per'),uniq('per'),'Todos os períodos');fillSelect($('#f-top'),uniq('top'),'Todos os conteúdos');$('#dl-per').innerHTML=uniq('per').map(v=>`<option value="${esc(v)}">`).join('');
   const d=$('#s-disc').value;fillSelect($('#s-top'),[...new Set(st.qs.filter(q=>!d||q.disc===d).map(q=>q.top).filter(Boolean))].sort(),'Todos');
   $('#dl-disc').innerHTML=[...new Set([...AREAS,...uniq('disc')])].map(v=>`<option value="${esc(v)}">`).join('');$('#dl-top').innerHTML=uniq('top').map(v=>`<option value="${esc(v)}">`).join('');
   $('#stat').textContent=st.qs.length+' questões no banco'}
 function prova(){const p=st.prova;
-  $$('[data-h]').forEach(e=>e.value=p.h[e.dataset.h]??'');
+  $$('[data-h]').forEach(e=>e.value=p.h[e.dataset.h]??(e.dataset.h==='vt'?10:''));
   $$('[data-o]').forEach(e=>e.type==='checkbox'?e.checked=!!p.o[e.dataset.o]:e.value=p.o[e.dataset.o]??'');
   selList();sheet()}
 function refresh(){save();lists();selList();sheet();bank();if($('#v-exemplos').classList.contains('on'))exemplos();if($('#v-provas').classList.contains('on'))saved()}
@@ -534,7 +573,9 @@ $('#sort').onclick=()=>{const d=$('#s-disc').value,t=$('#s-top').value,inP=new S
     pool.slice(0,n).forEach(q=>{st.prova.items.push({id:q.id,pts:q.pts||1});inP.add(q.id);add++});if(pool.length<n)miss.push(NIV[k].toLowerCase()+': faltaram '+(n-pool.length))}
   $('#sortmsg').textContent=add+' questões adicionadas.'+(miss.length?' '+miss.join('; ')+'.':'');refresh()};
 $('#show').onchange=sheet;
-$('#pr').onclick=()=>{try{window.print()}catch(e){}setTimeout(()=>toast('Se a impressão não abrir aqui, use a versão publicada no GitHub Pages'),400)};
+const doPrint=()=>{try{window.print()}catch(e){}};
+$('#pr').onclick=$('#pr2').onclick=()=>{const sh=$('#show');if(sh.value==='gab')sh.value=sh.options[0].value;if(versions().length>1&&sh.value!=='all'&&sh.value!=='allg')sh.value='all';sheet();setTimeout(doPrint,300)};
+$('#prg').onclick=()=>{$('#show').value='gab';sheet();setTimeout(doPrint,300)};
 
 /* ---------- exportação ---------- */
 function dl(name,text,type){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();a.remove()}catch(e){}}
@@ -700,8 +741,19 @@ const CDN='https://cdnjs.cloudflare.com/ajax/libs/';
 const LIBS={mammoth:[CDN+'mammoth/1.6.0/mammoth.browser.min.js'],pdf:[CDN+'pdf.js/3.11.174/pdf.min.js',CDN+'pdf.js/3.11.174/pdf.worker.min.js']};
 const loaded={};
 function lib(n){if(n==='pdf'&&window.pdfjsLib&&window.pdfjsWorker||n==='mammoth'&&window.mammoth)return Promise.resolve();return loaded[n]||=LIBS[n].reduce((p,src)=>p.then(()=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete loaded[n];ko(Error('não foi possível carregar a biblioteca '+src.split('/').pop()))};document.head.append(s)})),Promise.resolve())}
-const QRE=/^\s*(quest[ãa]o\s*)?(\d{1,3})\s*([).:–-])?\s*(.*)$/i;
-function isQStart(ln){const m=ln.match(QRE);if(!m)return null;if(!m[1]&&!m[3])return null;if(!m[1]&&m[3]&&!/\S/.test(m[4])&&m[3]!==')')return null;return{n:+m[2],rest:m[4]||''}}
+const QRE=/^\s*(\(\s*)?(quest[ãa]o\s*)?(\d{1,3})\s*([).:–-])?\s*(.*)$/i;
+function isQStart(ln){const m=ln.replace(/\*\*/g,'').match(QRE);if(!m)return null;const par=m[1],qw=m[2],sep=m[4],rest=m[5]||'';
+  if(par&&!qw)return null;if(!qw&&!sep)return null;if(!qw&&sep!==')'&&!/\S/.test(rest))return null;if(!qw&&/^\d/.test(rest))return null;return{n:+m[3],rest}}
+/* fórmulas químicas: C,,39,,H,,42,,O,,2,, -> $\ce{C39H42O2}$ */
+const ELEM=new Set('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr R X'.split(' '));
+function chemify(line){return line.split(MSPLIT).map((part,i)=>i%2?part:part.replace(/(?:[A-Z(][A-Za-z0-9()·•.]*?(?:,,\d+,,|\^\^\d*[+\-−]\^\^))(?:[A-Za-z0-9()·•]|,,\d+,,|\^\^\d*[+\-−]\^\^)*/g,m=>{
+    let core=m.replace(/[.]+$/,''),tail=m.slice(core.length);
+    const plain=core.replace(/,,(\d+),,/g,'$1').replace(/\^\^(\d*)([+\-−])\^\^/g,'');
+    const syms=plain.replace(/[\d()·•]/g,'').match(/[A-Z][a-z]?|./g)||[];
+    if(!syms.length||!syms.every(x=>ELEM.has(x))||/[a-z]{2}/.test(plain.replace(/[A-Z][a-z]?/g,'')))return m;
+    const ce=core.replace(/,,(\d+),,/g,'$1').replace(/\^\^(\d*)([+\-−])\^\^/g,(x,n,sg)=>'^{'+n+(sg==='−'?'-':sg)+'}').replace(/[·•]/g,' * ');
+    return'$\\ce{'+ce+'}$'+tail})).join('')}
+
 async function docxText(buf,imgs){await lib('mammoth');
   const r=await mammoth.convertToHtml({arrayBuffer:buf},{convertImage:mammoth.images.imgElement(im=>im.read('base64').then(b=>({src:'data:'+im.contentType+';base64,'+b})))});
   const doc=new DOMParser().parseFromString(r.value,'text/html'),out=[];let qn=0;
@@ -710,21 +762,26 @@ async function docxText(buf,imgs){await lib('mammoth');
     if(t==='BR')return'\n';const c=[...n.childNodes].map(inl).join('');
     if(t==='SUB')return c.trim()?',,'+c.trim()+',,':'';if(t==='SUP')return c.trim()?'^^'+c.trim()+'^^':'';return c};
   const started=()=>qn>0||out.some(l=>isQStart(l));
+  const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+  const nextText=c=>{let n=c.nextElementSibling;while(n&&!n.textContent.trim()&&!n.querySelector('img'))n=n.nextElementSibling;return n};
   const blk=(nodes,depth)=>{for(const c of nodes){const t=c.tagName;
-    if(t==='OL'||t==='UL'){const lis=[...c.children].filter(x=>x.tagName==='LI');
-      const letters=t==='OL'&&(depth>0||(lis.length>=2&&lis.length<=8&&lis.every(li=>li.textContent.length<180)&&started()));
+    if(t==='OL'||t==='UL'){const lis=[...c.children].filter(x=>x.tagName==='LI'),short=lis.every(li=>li.textContent.length<200);
+      const nx=nextText(c),followedByStem=nx&&!/^(OL|UL)$/.test(nx.tagName)&&!isQStart(nx.textContent.trim())&&!/^\s*\(?[a-eA-E]\s*[).]/.test(nx.textContent)&&!/^\s*(gabarito|resposta|n[ií]vel)\b/i.test(nx.textContent);
+      let kind='q';
+      if(depth>0)kind=t==='UL'?'ul':'alt';else if(started()&&short&&lis.length<=12)kind=followedByStem?(t==='UL'?'ul':'rom'):(lis.length>=2&&lis.length<=8?'alt':'ul');else if(t==='UL')kind='ul';
       lis.forEach((li,i)=>{const subs=[...li.children].filter(x=>x.tagName==='OL'||x.tagName==='UL'),cl=li.cloneNode(true);cl.querySelectorAll('ol,ul').forEach(x=>x.remove());
-        out.push((t==='UL'?'- ':letters?L[i].toLowerCase()+') ':(++qn)+') ')+inl(cl).trim());blk(subs,depth+1)})}
+        const pre=kind==='ul'?'- ':kind==='alt'?L[i].toLowerCase()+') ':kind==='rom'?(ROM[i]||i+1)+'. ':(++qn)+') ';
+        out.push(pre+inl(cl).trim());blk(subs,depth+1)})}
     else if(t==='TABLE')c.querySelectorAll('tr').forEach(tr=>out.push([...tr.children].map(td=>inl(td).trim()).join(' | ')));
     else out.push(...inl(c).split('\n'))}};
-  blk([...doc.body.children],0);return out.join('\n')}
+  blk([...doc.body.children],0);return out.map(chemify).join('\n')}
 async function pdfText(buf){await lib('pdf');const pdf=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise,out=[];
   for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p),vw=pg.getViewport({scale:1}),tc=await pg.getTextContent();
     const it=tc.items.filter(i=>typeof i.str==='string'&&i.str.length).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],h:Math.hypot(i.transform[2],i.transform[3])||i.height||10,w:i.width||0}));
     const mid=vw.width/2,n=it.length||1,cross=it.filter(i=>i.x<mid-6&&i.x+i.w>mid+6).length;
     const two=it.length>30&&cross/n<.05&&it.filter(i=>i.x>=mid).length/n>.2&&it.filter(i=>i.x<mid).length/n>.2;
     for(const col of two?[it.filter(i=>i.x<mid),it.filter(i=>i.x>=mid)]:[it])out.push(...pdfLines(col))}
-  return out.join('\n')}
+  return out.map(chemify).join('\n')}
 function pdfLines(items){items.sort((a,b)=>b.y-a.y||a.x-b.x);const rows=[];
   for(const i of items){const r=rows.find(r=>Math.abs(r.y-i.y)<=Math.max(2.5,Math.min(r.h,i.h)*.5));if(r){r.it.push(i);if(i.h>r.h*1.05){r.h=i.h;r.y=i.y}}else rows.push({y:i.y,h:i.h,it:[i]})}
   rows.sort((a,b)=>b.y-a.y);
@@ -777,6 +834,8 @@ function flags(q){const f=[],all=q.enun+' '+(q.alts||[]).map(a=>a.t).join(' ')+'
   if(q.tipo==='me'&&q.alts.length<4)f.push('só '+q.alts.length+' alternativas reconhecidas');
   if(q.tipo==='vf'&&q._vfraw)f.push('itens V ou F sem gabarito');
   if(q.enun.length<15)f.push('enunciado muito curto');
+  if(q.tipo==='disc'&&/(^|\n)\s*\(?[A-Ea-e]\s*[).]\s/.test(q.enun))f.push('parece ter alternativas que não foram separadas');
+  if(q.tipo==='disc'&&/\?\s*$/.test(q.enun)===false&&/(^|\n)\s*(I|II|III)\.\s/.test(q.enun)&&!q.alts)f.push('lista I, II, III sem alternativas; confira o tipo');
   return f}
 function fixCl(s){return s.replace(/([A-Z][a-z]?\d*)CI(?![a-z])/g,'$1Cl').replace(/\bCI-/g,'Cl-').replace(/\bHCI\b/g,'HCl')}
 
@@ -810,14 +869,14 @@ function review(){const nw=pend.filter(q=>q._flags.length).length,fixable=pend.f
   $('#r-fix')?.addEventListener('click',()=>{pend.forEach(q=>{q.enun=fixCl(q.enun);(q.alts||[]).forEach(a=>a.t=fixCl(a.t));(q.vf||[]).forEach(a=>a.t=fixCl(a.t));q._flags=flags(q)});drawRv();toast('Correção aplicada; confira as fórmulas')});
   $('#rv').oninput=e=>{const t=e.target,q=pend[+t.closest('[data-p]').dataset.p];if(!q)return;
     if(t.dataset.f==='inc')q._off=!t.checked;else if(t.dataset.f==='enun')q.enun=t.value;else if(t.dataset.f==='alt')q.alts[+t.dataset.k].t=t.value;else if(t.dataset.f==='vf')q.vf[+t.dataset.k].t=t.value;else if(t.dataset.f==='tipo'){conv(q,t.value);drawRv();return}
-    q._flags=flags(q);const fl=t.closest('[data-p]').querySelector('.fl');if(fl)fl.innerHTML=flHTML(q)};
+    q._flags=flags(q);const it=t.closest('[data-p]'),fl=it.querySelector('.fl');if(fl)fl.innerHTML=flHTML(q);if(t.dataset.f==='enun'){const pv=it.querySelector('.rvp');pv.innerHTML=tx(q.enun);math(pv)}};
   $('#rv').onclick=e=>{const b=e.target.closest('button[data-ok]');if(!b)return;const q=pend[+b.closest('[data-p]').dataset.p];q.alts.forEach((a,k)=>a.ok=k===+b.dataset.ok?1:undefined);q._flags=flags(q);drawRv()}}
 function conv(q,t){if(t===q.tipo)return;if(t==='me'&&!q.alts)q.alts=[{t:''},{t:''},{t:''},{t:''}];if(t==='vf'&&!q.vf)q.vf=[{t:'',v:1}];if(t==='disc'){q.linhas=q.linhas||6;q.resp=q.resp||''}q.tipo=t;q._flags=flags(q)}
 const flHTML=q=>q._flags.length?q._flags.map(x=>`<span>${esc(x)}</span>`).join(''):'<span class="ok">Sem alertas</span>';
-function drawRv(){const w=$('#r-w')?.checked;
+function drawRv(){const w=$('#r-w')?.checked;setTimeout(()=>math($('#rv')),0);
   $('#rv').innerHTML=pend.map((q,p)=>w&&!q._flags.length?'':`<div class="rvi ${q._off?'off':''}" data-p="${p}"><div class="rvh"><label class="chk" style="margin:0"><input type="checkbox" data-f="inc" ${q._off?'':'checked'}> <b>${esc(q.fonte)}</b></label><select data-f="tipo" aria-label="Tipo">${Object.entries({me:'Múltipla escolha',vf:'V ou F',disc:'Discursiva'}).map(([k,v])=>`<option value="${k}" ${q.tipo===k?'selected':''}>${v}</option>`).join('')}</select></div>
     <div class="fl">${flHTML(q)}</div>
-    <textarea data-f="enun" aria-label="Enunciado">${esc(q.enun)}</textarea>${q.img?`<img class="thumb" src="${esc(q.img)}" alt="Figura importada">`:''}
+    <textarea data-f="enun" aria-label="Enunciado">${esc(q.enun)}</textarea><div class="qprev rvp">${tx(q.enun)}</div>${q.img?`<img class="thumb" src="${esc(q.img)}" alt="Figura importada">`:''}
     ${q.tipo==='me'?q.alts.map((a,k)=>`<div class="alt"><button class="ok" data-ok="${k}" aria-pressed="${!!a.ok}" aria-label="Marcar ${L[k]} como correta">${L[k]}</button><input data-f="alt" data-k="${k}" value="${esc(a.t)}" aria-label="Alternativa ${L[k]}"><span></span></div>`).join(''):''}
     ${q.tipo==='vf'?q.vf.map((a,k)=>`<div class="alt"><b style="width:34px;text-align:center">${a.v?'V':'F'}</b><input data-f="vf" data-k="${k}" value="${esc(a.t)}" aria-label="Item ${k+1}"><span></span></div>`).join(''):''}</div>`).join('')}
 function commit(){const m={disc:$('#r-disc').value.trim(),per:$('#r-per').value.trim(),top:$('#r-top').value.trim()},niv=$('#r-niv').value;lastMeta=m;
@@ -827,11 +886,126 @@ function commit(){const m={disc:$('#r-disc').value.trim(),per:$('#r-per').value.
     const f=flags({...o,_imgx:q._imgx,_vfraw:q._vfraw});if(f.length)o.warn=f;return o});
   st.qs.unshift(...qs);pend=[];close();location.hash='#questoes';refresh();toast(qs.length+' questões importadas'+(qs.filter(q=>q.warn).length?'; '+qs.filter(q=>q.warn).length+' para revisar':''))}
 
+/* ---------- folha de respostas com QR (OMR) ---------- */
+st.secret=st.secret||Array.from({length:16},()=>'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*32)]).join('');
+st.results=st.results||[];
+function omrRows(zs){const rows=[];for(const z of zs){if(z.q.tipo==='me')rows.push({q:z.n,lab:String(z.n),opts:z.alts.length,ans:z.alts.findIndex(a=>a.ok),pts:z.pts,L:L.slice(0,z.alts.length)});
+  if(z.q.tipo==='vf')z.vf.forEach((x,k)=>rows.push({q:z.n,lab:z.n+'.'+(k+1),opts:2,ans:x.v?0:1,pts:z.pts/z.vf.length,L:'VF'}))}return rows}
+const rowsHash=rows=>{const f=hash(JSON.stringify(rows.map(r=>[r.lab,r.opts,r.ans,r.pts])));return(f()>>>0).toString(36).slice(0,6)};
+function payload(pid,v,rows){return'EP1|'+pid+'|'+v+'|'+rowsHash(rows)}
+function omrLayout(rows){const W=1000,M=40,y0=330,mo=Math.max(2,...rows.map(r=>r.opts)),colW=96+mo*46,cols=Math.max(1,Math.min(4,Math.floor(880/colW))),rpc=Math.max(1,Math.ceil(rows.length/cols)),cw=880/cols;
+  const H=y0+rpc*42+90,bub=[];
+  rows.forEach((r,i)=>{const c=Math.floor(i/rpc),rr=i%rpc;for(let k=0;k<r.opts;k++)bub.push({i,k,x:60+c*cw+78+k*46+18,y:y0+rr*42+21})});
+  const mk=[[20,20],[W-20-M,20],[20,H-20-M],[W-20-M,H-20-M]].map(([x,y])=>({x,y,cx:x+M/2,cy:y+M/2}));
+  return{W,H,M,bub,mk,R:15,rpc,cw,y0}}
+function qrSVG(text,x,y,size){if(!window.qrcode)return`<text x="${x}" y="${y+20}" font-size="14">QR indisponível</text>`;
+  const qr=qrcode(0,'M');qr.addData(text);qr.make();const n=qr.getModuleCount(),m=size/(n+8);let d='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))d+=`M${(x+(c+4)*m).toFixed(2)} ${(y+(r+4)*m).toFixed(2)}h${m.toFixed(2)}v${m.toFixed(2)}h-${m.toFixed(2)}z`;
+  return`<rect x="${x}" y="${y}" width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/>`}
+function omrSVG(pid,v,rows,h,tot){const lay=omrLayout(rows),pl=payload(pid,v,rows);
+  const txt=(x,y,s,t,w='400',a='start',f='#111')=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="${w}" text-anchor="${a}" fill="${f}" font-family="Archivo,Arial,sans-serif">${esc(t)}</text>`;
+  let g=lay.mk.map(m=>`<rect x="${m.x}" y="${m.y}" width="${lay.M}" height="${lay.M}" fill="#000"/>`).join('');
+  g+=qrSVG(pl,70,70,230);
+  g+=txt(330,100,26,h.tit||'Avaliação','800')+txt(330,132,17,[h.disc,h.turma].filter(Boolean).join(' · '));
+  g+=(v?`<rect x="830" y="74" width="100" height="40" fill="#000"/>`+txt(880,102,22,'Versão '+v,'800','middle','#fff'):'');
+  g+=txt(330,180,15,'Nome')+`<line x1="378" y1="182" x2="930" y2="182" stroke="#111"/>`+txt(330,226,15,'Matrícula')+`<line x1="408" y1="228" x2="640" y2="228" stroke="#111"/>`+txt(660,226,15,'Nota')+`<line x1="700" y1="228" x2="930" y2="228" stroke="#111"/>`;
+  g+=txt(330,268,13,'Preencha a bolha inteira com caneta azul ou preta. Uma marca por linha.','400','start','#444')+txt(330,288,13,'Não risque os quadrados pretos nem o QR code.','400','start','#444');
+  rows.forEach((r,i)=>{const b=lay.bub.find(x=>x.i===i&&x.k===0);g+=txt(b.x-30,b.y+6,17,r.lab,'800','end')});
+  g+=lay.bub.map(b=>`<circle cx="${b.x}" cy="${b.y}" r="${lay.R}" fill="none" stroke="#222" stroke-width="1.6"/>`+txt(b.x,b.y+5,13,rows[b.i].L[b.k],'700','middle','#9a9a9a')).join('');
+  return`<svg class="omr" viewBox="0 0 ${lay.W} ${lay.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Folha de respostas${v?' da versão '+v:''}"><rect width="${lay.W}" height="${lay.H}" fill="#fff"/>${g}</svg>`}
+function omrPaper(v,zs,multi){const p=st.prova;p.pid=p.pid||uid();const rows=omrRows(zs);if(!rows.length)return'';
+  const k=st.keys=st.keys||{},ent=k[p.pid]=k[p.pid]||{v:{}},hh=rowsHash(rows);ent.nome=p.h.tit||'Avaliação';ent.turma=p.h.turma||'';ent.at=today();ent.v[v+'.'+hh]=rows.map(({q,lab,opts,ans,pts,L})=>({q,lab,opts,ans,pts,L}));
+  return`<div class="paper omrp" style="--fs:${p.o.fs}pt">${omrSVG(p.pid,multi?v:'',rows,p.h,0)}<p style="font:12px Archivo,sans-serif;color:#555;margin:8px 0 0">Questões discursivas e numéricas são respondidas na própria prova. Folha de leitura gerada pelo Elaborador de provas.</p></div>`}
+
+/* ---------- leitura da folha ---------- */
+LIBS.jsqr=['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'];
+function homog(src,dst){const A=[],bb=[];for(let i=0;i<4;i++){const[x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);bb.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);bb.push(v)}
+  const n=8;for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];[bb[c],bb[p]]=[bb[p],bb[c]];
+    for(let r=0;r<n;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let k=c;k<n;k++)A[r][k]-=f*A[c][k];bb[r]-=f*bb[c]}}
+  const h=bb.map((x,i)=>x/A[i][i]);return(x,y)=>{const w=h[6]*x+h[7]*y+1;return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]}}
+async function scanCanvas(cv){await lib('jsqr');const w=cv.width,h=cv.height,ctx=cv.getContext('2d',{willReadFrequently:true}),id=ctx.getImageData(0,0,w,h),D=id.data;
+  let code=jsQR(D,w,h,{inversionAttempts:'attemptBoth'});
+  for(const f of [2,3]){if(code)break;const c2=document.createElement('canvas');c2.width=Math.round(w/f);c2.height=Math.round(h/f);const x2=c2.getContext('2d',{willReadFrequently:true});x2.imageSmoothingQuality='high';x2.drawImage(cv,0,0,c2.width,c2.height);
+    const c=jsQR(x2.getImageData(0,0,c2.width,c2.height).data,c2.width,c2.height,{inversionAttempts:'attemptBoth'});
+    if(c){for(const k in c.location)c.location[k]={x:c.location[k].x*w/c2.width,y:c.location[k].y*h/c2.height};code=c}}
+  if(!code)return{err:'Não encontrei o QR code. Aproxime a câmera e evite reflexo sobre a folha.'};
+  const parts=code.data.split('|');if(parts[0]!=='EP1'||parts.length<4)return{err:'Este QR code não é de uma folha de respostas do Elaborador de provas.'};
+  const[,pid,v,hh]=parts,rows=((st.keys||{})[pid]||{v:{}}).v[v+'.'+hh];
+  if(!rows)return{err:'Esta folha foi montada em outro aparelho ou numa versão anterior da prova. Abra a correção no aparelho onde a prova foi montada (ou importe o backup .json de lá).',pid,v};
+  const g=new Float32Array(w*h);for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=.299*D[j]+.587*D[j+1]+.114*D[j+2];
+  const I=new Float64Array((w+1)*(h+1));for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=g[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+s}}
+  const rad=Math.max(8,Math.round(Math.min(w,h)/20)),dark=new Uint8Array(w*h);
+  for(let y=0;y<h;y++){const y0=Math.max(0,y-rad),y1=Math.min(h,y+rad+1);for(let x=0;x<w;x++){const x0=Math.max(0,x-rad),x1=Math.min(w,x+rad+1),n=(x1-x0)*(y1-y0),s=I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0];dark[y*w+x]=g[y*w+x]<s/n*.78?1:0}}
+  const ql=code.location,qx=[ql.topLeftCorner.x,ql.topRightCorner.x,ql.bottomLeftCorner.x,ql.bottomRightCorner.x],qy=[ql.topLeftCorner.y,ql.topRightCorner.y,ql.bottomLeftCorner.y,ql.bottomRightCorner.y];
+  const qpad=(Math.max(...qx)-Math.min(...qx))*.2,qb=[Math.min(...qx)-qpad,Math.min(...qy)-qpad,Math.max(...qx)+qpad,Math.max(...qy)+qpad];
+  const lab=new Int32Array(w*h),cand=[],stack=[];let nl=0;
+  for(let i=0;i<w*h;i++){if(!dark[i]||lab[i])continue;nl++;let a=0,sx=0,sy=0,x0=w,x1=0,y0=h,y1=0;stack.push(i);lab[i]=nl;
+    while(stack.length){const p=stack.pop(),x=p%w,y=(p-x)/w;a++;sx+=x;sy+=y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(x>0&&dark[p-1]&&!lab[p-1]){lab[p-1]=nl;stack.push(p-1)}if(x<w-1&&dark[p+1]&&!lab[p+1]){lab[p+1]=nl;stack.push(p+1)}if(y>0&&dark[p-w]&&!lab[p-w]){lab[p-w]=nl;stack.push(p-w)}if(y<h-1&&dark[p+w]&&!lab[p+w]){lab[p+w]=nl;stack.push(p+w)}}
+    const bw=x1-x0+1,bh=y1-y0+1;if(a<40||bw>w/6||bh>h/6)continue;const cx=sx/a,cy=sy/a;if(cx>qb[0]&&cx<qb[2]&&cy>qb[1]&&cy<qb[3])continue;
+    let md=0;for(const[px,py]of[[x0,y0],[x1,y0],[x0,y1],[x1,y1]]){}
+    const md2=Math.max(...[[x0,y0],[x1,y0],[x0,y1],[x1,y1]].map(([px,py])=>(px-cx)**2+(py-cy)**2));const ratio=a/md2,fill=a/(bw*bh);
+    if(ratio>1.4&&ratio<2.6&&fill>.45&&bw/bh>.5&&bw/bh<2)cand.push({x:cx,y:cy,a})}
+  if(cand.length<4)return{err:'Não encontrei os quatro quadrados pretos dos cantos. Enquadre a folha inteira.',pid,v,rows};
+  cand.sort((p,q)=>q.a-p.a);const top=cand.slice(0,Math.min(cand.length,14));
+  const jx=(qb[0]+qb[2])/2,jy=(qb[1]+qb[3])/2;let best=null,bs=0;
+  const qa=P=>{const c={x:P.reduce((s,p)=>s+p.x,0)/4,y:P.reduce((s,p)=>s+p.y,0)/4},o=P.slice().sort((p,q)=>Math.atan2(p.y-c.y,p.x-c.x)-Math.atan2(q.y-c.y,q.x-c.x));let A=0;for(let i=0;i<4;i++){const p=o[i],q=o[(i+1)%4];A+=p.x*q.y-q.x*p.y}return[Math.abs(A)/2,o,c]};
+  for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++)for(let k=j+1;k<top.length;k++)for(let l=k+1;l<top.length;l++){const P=[top[i],top[j],top[k],top[l]],as=P.map(c=>c.a);if(Math.max(...as)/Math.min(...as)>2.5)continue;
+    const[A,o,c]=qa(P);if(A>bs&&jx>Math.min(...P.map(p=>p.x))&&jx<Math.max(...P.map(p=>p.x))&&jy>Math.min(...P.map(p=>p.y))&&jy<Math.max(...P.map(p=>p.y))){bs=A;best=o}}
+  if(!best)return{err:'Não encontrei os quatro quadrados pretos dos cantos. Enquadre a folha inteira.',pid,v,rows};
+  let ti=0;best.forEach((p,i)=>{if(Math.hypot(p.x-jx,p.y-jy)<Math.hypot(best[ti].x-jx,best[ti].y-jy))ti=i});
+  const cw4=[0,1,2,3].map(i=>best[(ti+i)%4]);const four=[cw4[0],cw4[1],cw4[3],cw4[2]];
+  const lay=omrLayout(rows),Hm=homog(lay.mk.map(m=>[m.cx,m.cy]),four.map(c=>[c.x,c.y]));
+  {const[qcx,qcy]=Hm(70+115,70+115),jx=(qb[0]+qb[2])/2,jy=(qb[1]+qb[3])/2;if(Math.hypot(qcx-jx,qcy-jy)>Math.max(w,h)*.04)return{err:'Não encontrei os quatro quadrados pretos dos cantos. Enquadre a folha inteira, com as bordas visíveis.',pid,v,rows}}
+  const fillOf=b=>{const[cx,cy]=Hm(b.x,b.y),[ex,ey]=Hm(b.x+lay.R,b.y),r=Math.hypot(ex-cx,ey-cy)*.62,st2=Math.max(1,r/7);let n=0,d=0;
+    for(let dy=-r;dy<=r;dy+=st2)for(let dx=-r;dx<=r;dx+=st2){if(dx*dx+dy*dy>r*r)continue;const x=Math.round(cx+dx),y=Math.round(cy+dy);if(x<0||y<0||x>=w||y>=h)continue;n++;d+=dark[y*w+x]}return{cx,cy,r:r/.62,f:n?d/n:0}};
+  const meas=lay.bub.map(b=>({...b,...fillOf(b)})),fs=meas.map(m=>m.f).sort((a,b)=>a-b),base=fs[Math.floor(fs.length*.3)]||0,thr=Math.max(.4,base+.28);
+  const out=rows.map((r,i)=>{const ms=meas.filter(m=>m.i===i),on=ms.filter(m=>m.f>=thr);let mk=null,st3='branco';
+    if(on.length===1){mk=on[0].k;st3=mk===r.ans?'certa':'errada'}else if(on.length>1)st3='múltipla';return{...r,mk,st:st3,ms}});
+  return{pid,v,rows:out}}
+function drawScan(cv,res){const ctx=cv.getContext('2d');ctx.lineWidth=Math.max(2,cv.width/400);
+  for(const r of res.rows||[])for(const m of r.ms){const isAns=m.k===r.ans,isMk=m.k===r.mk;if(!isAns&&!isMk&&r.st!=='múltipla')continue;if(r.st==='múltipla'&&m.f<.4)continue;
+    ctx.strokeStyle=r.st==='certa'&&isMk?'#1d7a4c':isMk||r.st==='múltipla'?'#d32f2f':'#e0a100';ctx.beginPath();ctx.arc(m.cx,m.cy,m.r*1.15,0,7);ctx.stroke()}}
+let lastRes=null;
+function showRes(res){const el=$('#res');lastRes=res;
+  if(res.err&&!res.rows){el.innerHTML=`<h2>Resultado</h2><p class="wtx">${esc(res.err)}</p>`;return}
+  const k=(st.keys||{})[res.pid],nome=k?k.nome+(k.turma?' · '+k.turma:''):'Prova sem registro neste aparelho';
+  if(res.err){el.innerHTML=`<h2>${esc(nome)} · versão ${esc(res.v)}</h2><p class="wtx">${esc(res.err)}</p>${res.rows?gabList(res.rows):''}`;return}
+  const rs=res.rows,ac=rs.filter(r=>r.st==='certa'),nota=ac.reduce((s,r)=>s+r.pts,0),max=rs.reduce((s,r)=>s+r.pts,0);
+  const qs=[...new Set(rs.map(r=>r.q))].length,qok=[...new Set(rs.map(r=>r.q))].filter(q=>rs.filter(r=>r.q===q).every(r=>r.st==='certa')).length;
+  el.innerHTML=`<h2>${esc(nome)} <span>versão ${esc(res.v)}</span></h2><div class="score">${fmtN(nota)} <small>de ${fmtN(max)} pt · ${ac.length} de ${rs.length} marcações certas</small></div>
+    <div class="rq">${rs.map(r=>`<span class="${r.st==='certa'?'ok':r.st==='errada'?'no':'bl'}" title="Gabarito ${r.L[r.ans]}">${esc(r.lab)}: ${r.mk===null?(r.st==='múltipla'?'dupla':'—'):r.L[r.mk]}${r.st==='certa'?' ✓':' → '+r.L[r.ans]}</span>`).join('')}</div>
+    <p class="hint">Verde: certa. Vermelho: errada (mostra o gabarito). Amarelo: em branco ou com duas marcas, que valem zero. Confira o destaque na foto antes de salvar.</p>
+    <label for="aluno">Aluno</label><input id="aluno" placeholder="Nome ou matrícula">
+    <div class="btns"><button class="btn pri" id="rsv">Salvar resultado</button><button class="btn" id="rnext">Ler próxima folha</button></div>`;
+  $('#rsv').onclick=()=>{st.results.unshift({at:stamp(),pid:res.pid,prova:nome,v:res.v,aluno:$('#aluno').value.trim(),nota,max,marks:rs.map(r=>r.lab+'='+(r.mk===null?(r.st==='múltipla'?'*':'-'):r.L[r.mk])).join(' ')});save();results();toast('Resultado salvo');nextScan()};
+  $('#rnext').onclick=nextScan;setTimeout(()=>$('#aluno')?.focus(),50)}
+const fmtN=x=>(+x).toLocaleString('pt-BR',{maximumFractionDigits:2});
+function gabList(rows){return`<h3 style="margin:14px 0 6px;font-size:16px">Gabarito desta versão</h3><div class="rq">${rows.map(r=>`<span>${esc(r.lab)}: <b>${r.L[r.ans]}</b></span>`).join('')}</div>`}
+function results(){const R=st.results;$('#rcnt').textContent=R.length?R.length+' folhas':'';
+  $('#rlist').innerHTML=R.length?`<table class="rtab"><thead><tr><th>Aluno</th><th>Prova</th><th>Versão</th><th>Nota</th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r.aluno||'—')}</td><td>${esc(r.prova)}</td><td>${esc(r.v)}</td><td class="n">${fmtN(r.nota)} / ${fmtN(r.max)}</td></tr>`).join('')}</tbody></table>`:'<p class="hint">Nenhum resultado salvo.</p>'}
+$('#rcsv').onclick=async()=>{const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',csv=['data;aluno;prova;versao;nota;maximo;marcacoes',...st.results.map(r=>[r.at,r.aluno,r.prova,r.v,String(r.nota).replace('.',','),String(r.max).replace('.',','),r.marks].map(q).join(';'))].join('\n');
+  try{await navigator.clipboard.writeText(csv);toast('Planilha copiada; cole no Excel ou no Planilhas')}catch(e){showCode('Resultados (CSV)','resultados.csv',csv,'text/csv')}};
+let clr=0;$('#rclr').onclick=()=>{if(!st.results.length)return;if(!clr){clr=1;$('#rclr').textContent='Confirmar: apagar tudo';setTimeout(()=>{clr=0;$('#rclr').textContent='Apagar resultados'},4000);return}st.results=[];clr=0;$('#rclr').textContent='Apagar resultados';save();results()};
+async function scanFrom(src,sw,sh){const cv=$('#cv'),s=Math.min(1,1600/Math.max(sw,sh));cv.width=Math.round(sw*s);cv.height=Math.round(sh*s);cv.getContext('2d',{willReadFrequently:true}).drawImage(src,0,0,cv.width,cv.height);
+  let res;try{res=await scanCanvas(cv)}catch(e){res={err:'Falha na leitura: '+(e.message||e)}}
+  if(res.rows&&!res.err)drawScan(cv,res);return res}
+$('#foto').onclick=()=>$('#fotof').click();
+$('#fotof').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=async()=>{$('#scanmsg').hidden=true;$('#cv').hidden=false;const r=await scanFrom(im,im.naturalWidth,im.naturalHeight);showRes(r);URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f);e.target.value=''};
+let stream=null,loop=null,busy=false;
+$('#cam').onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false})}catch(e){toast('Câmera indisponível aqui. Use “Enviar foto” ou abra o site publicado no celular.');return}
+  const vd=$('#vid');vd.srcObject=stream;await vd.play().catch(()=>{});$('#camw').hidden=false;$('#scanmsg').hidden=true;$('#cv').hidden=true;nextScan()};
+function nextScan(){if(!stream){$('#cv').hidden=true;$('#scanmsg').hidden=false;return}$('#cv').hidden=true;$('#camw').hidden=false;clearInterval(loop);
+  loop=setInterval(async()=>{if(busy)return;const vd=$('#vid');if(!vd.videoWidth)return;busy=true;const r=await scanFrom(vd,vd.videoWidth,vd.videoHeight);busy=false;
+    if(r.rows&&!r.err){clearInterval(loop);$('#camw').hidden=true;$('#cv').hidden=false;showRes(r)}else if(r.pid)showRes(r)},600)}
+$('#camx').onclick=()=>{clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('#camw').hidden=true;$('#scanmsg').hidden=false};
+window.__provas={omrSVG,scanFrom,omrLayout,omrRows,build,payload,rowsHash,get st(){return st}};
+
 /* ---------- rotas ---------- */
-const VIEWS=['questoes','exemplos','prova','provas'];
+const VIEWS=['questoes','exemplos','prova','provas','corrigir'];
 function route(){let v=location.hash.slice(1);if(v==='banco')v='questoes';if(!VIEWS.includes(v))v='questoes';
   $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.id==='t-'+v));
-  if(v==='exemplos')exemplos();if(v==='provas')saved();if(v==='prova')sheet()}
+  if(v==='exemplos')exemplos();if(v==='provas')saved();if(v==='prova')sheet();if(v==='corrigir')results()}
 addEventListener('hashchange',route);
 lists();prova();bank();route();draft=blank();
 if(!window.renderMathInElement)addEventListener('load',()=>{sheet();bank()});
