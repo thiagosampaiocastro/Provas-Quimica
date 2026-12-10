@@ -237,7 +237,8 @@ function renderGabarito() {
       <div class="rows">${e.rows.map((r, i) => `<div class="row ${r.anul ? 'anul' : ''}"><span class="n">${esc(r.lab)}</span><div class="opts">${r.L.split('').slice(0, r.opts).map((l, k) => `<button data-ga="${i}.${k}" class="${r.ans === k ? 'on key' : ''}" aria-pressed="${r.ans === k}">${l}</button>`).join('')}</div>
         <div class="side"><input class="pts" type="number" inputmode="decimal" step="0.05" min="0" value="${esc(Math.round(r.pts * 100) / 100)}" data-gp="${i}" aria-label="Pontos do item ${esc(r.lab)}"><label><input type="checkbox" data-gx="${i}" ${r.anul ? 'checked' : ''}>Anular</label></div></div>`).join('')}</div>
       <div class="btns">
-        <button class="btn sm" id="gDist">Distribuir pontos</button>
+        <span class="inline" style="margin:0;gap:6px"><input id="gVal" type="number" inputmode="decimal" step="0.05" min="0" placeholder="pontos" style="width:96px;min-height:38px" aria-label="Pontos por questão"><button class="btn sm" id="gValOk">Mesmo valor para todas</button></span>
+        <button class="btn sm" id="gDist">Dividir um total</button>
         ${p.origem === 'app' ? `<button class="btn sm" id="gAddQ">+ questão</button><button class="btn sm" id="gRmQ" ${e.rows.length < 2 ? 'disabled' : ''}>− última</button><button class="btn sm" id="gOpts">Alternativas: ${e.rows[0] ? e.rows[0].opts : 5}</button>` : ''}
       </div>
       ${p.origem === 'site' ? '<p class="hint">Na prova do site dá para trocar a resposta, os pontos e anular itens. O número de questões e de alternativas segue o cartão impresso.</p>' : ''}
@@ -250,6 +251,12 @@ function renderGabarito() {
   $$('[data-ga]').forEach(b => b.onclick = () => { const [i, k] = b.dataset.ga.split('.').map(Number); e.rows[i].ans = e.rows[i].ans === k ? -1 : k; mexeu(); const y = b.getBoundingClientRect().top; renderGabarito(); const nb = $(`[data-ga="${i}.${k}"]`); if (nb) scrollBy(0, nb.getBoundingClientRect().top - y); });
   $$('[data-gp]').forEach(inp => inp.onchange = () => { const v = parseFloat(String(inp.value).replace(',', '.')); e.rows[+inp.dataset.gp].pts = isFinite(v) && v >= 0 ? v : 0; mexeu(); renderGabarito(); });
   $$('[data-gx]').forEach(cb => cb.onchange = () => { e.rows[+cb.dataset.gx].anul = cb.checked; mexeu(); renderGabarito(); });
+  if (e) $('#gValOk').onclick = () => {
+    const v = parseFloat(String($('#gVal').value).replace(',', '.')); if (!(v >= 0)) { $('#gVal').focus(); return; }
+    const qs = [...new Set(e.rows.map(r => r.q))];
+    for (const q of qs) { const its = e.rows.filter(r => r.q === q); its.forEach(r => r.pts = Math.round(v / its.length * 1000) / 1000); }
+    mexeu(); renderGabarito(); toast('Cada questão vale ' + fmt(v) + (vs.length > 1 ? ' nesta versão' : ''));
+  };
   if (e) $('#gDist').onclick = () => {
     const tot = prompt('Valor total da prova (os pontos serão divididos igualmente entre as questões):', fmt(e.rows.reduce((s, r) => s + (+r.pts || 0), 0)));
     if (tot === null) return; const T = parseFloat(String(tot).replace(',', '.')); if (!(T > 0)) return;
@@ -327,43 +334,81 @@ function renderNotas() {
 }
 
 /* ---------- CARTÃO ---------- */
-let cartaoVer = null, cartaoN = 1;
+let cartaoVer = null;
+/* desenha um cartão (cabeçalho + SVG) num canvas 2D, a partir de y, largura 1000 unidades */
+const CAB = 110;
+async function desenhaCartao(ctx, p, svg, y) {
+  const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
+  const s1 = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, W = +s1.getAttribute('width'), H = +s1.getAttribute('height');
+  ctx.fillStyle = '#111'; ctx.font = 'bold 26px Arial'; ctx.fillText(p.nome + (p.turma ? ' · ' + p.turma : ''), 20, y + 36);
+  ctx.font = '22px Arial'; ctx.fillText('Nome:', 20, y + 86); ctx.fillText('Nº:', 760, y + 86); ctx.fillRect(90, y + 90, 650, 1.5); ctx.fillRect(800, y + 90, 180, 1.5);
+  ctx.drawImage(img, 0, y + CAB, W, H);
+  return CAB + H;
+}
+/* PDF mínimo com uma imagem JPEG por página A4 */
+function pdfDeJpegs(paginas) {
+  const enc = new TextEncoder(), partes = [], offs = []; let tam = 0;
+  const put = x => { const u = typeof x === 'string' ? enc.encode(x) : x; partes.push(u); tam += u.length; };
+  const obj = (n, corpo) => { offs[n] = tam; put(`${n} 0 obj\n`); corpo(); put('\nendobj\n'); };
+  const np = paginas.length, kids = paginas.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
+  put('%PDF-1.4\n');
+  obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => put(`<< /Type /Pages /Kids [${kids}] /Count ${np} >>`));
+  paginas.forEach((pg, i) => {
+    const n = 3 + i * 3, cs = `q 595.28 0 0 841.89 0 0 cm /Im0 Do Q`;
+    obj(n, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${n + 2} 0 R >> >> /Contents ${n + 1} 0 R >>`));
+    obj(n + 1, () => put(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(n + 2, () => { put(`<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.jpg.length} >>\nstream\n`); put(pg.jpg); put('\nendstream'); });
+  });
+  const nobj = 3 + np * 3, xref = tam;
+  put(`xref\n0 ${nobj}\n0000000000 65535 f \n` + offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+  put(`trailer\n<< /Size ${nobj} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(partes, { type: 'application/pdf' });
+}
+const nomeArqProva = p => p.nome.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase();
 function renderCartao() {
   const p = provaAtual(), box = $('#cartaoBox');
   if (!p) { box.innerHTML = '<p class="empty">Nenhuma prova.</p>'; return; }
   const vs = versoes(p); if (!vs.some(e => e.key === cartaoVer)) cartaoVer = vs[0] ? vs[0].key : null;
   const e = entradaDe(p, cartaoVer); if (!e) { box.innerHTML = '<p class="empty">Sem versões.</p>'; return; }
-  if (!e.h0) e.h0 = e.h;
   const svg = OMR.omrSVG(e.rows, vs.length > 1 ? e.v : '', OMR.payload(p.pid, e.v, e.h));
+  const H = +svg.match(/height="(\d+(?:\.\d+)?)"/)[1], GAP = 60, porFolha = Math.max(1, Math.floor((1414 + GAP) / (CAB + H + GAP)));
   const cab = `<div style="font:15px Arial,sans-serif;color:#111;padding:4px 6px 8px"><b style="font-size:17px">${esc(p.nome)}</b>${p.turma ? ' · ' + esc(p.turma) : ''}<div style="display:flex;gap:16px;margin-top:10px"><span style="flex:3;border-bottom:1px solid #111">Nome:</span><span style="flex:1;border-bottom:1px solid #111">Nº:</span></div></div>`;
   box.innerHTML = `
-    <div class="noprint">
-      ${vs.length > 1 ? `<div class="seg" role="group" aria-label="Versão">${vs.map(x => `<button data-cv="${esc(x.key)}" aria-pressed="${x.key === cartaoVer}">${esc(x.v)}</button>`).join('')}</div>` : ''}
-      <p class="hint">${p.origem === 'site' ? 'Esta prova veio do site, que já imprime o cartão junto com a prova. Use esta tela para repor um cartão perdido.' : 'Imprima um cartão por aluno. O QR identifica a prova e a versão na hora da correção.'}</p>
-    </div>
-    <div id="sheets">${Array.from({ length: cartaoN }, () => `<div class="sheet">${cab}${svg}</div>`).join('')}</div>
-    <div class="noprint">
-      <div class="inline"><label for="cN">Cópias por página ao imprimir</label><select id="cN" style="width:auto">${[1, 2, 3].map(n => `<option ${n === cartaoN ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-      <div class="btns"><button class="btn pri" id="cPng">Salvar imagem (PNG)</button>${NATIVO ? '' : '<button class="btn" id="cPrint">Imprimir</button>'}</div>
-    </div>`;
+    ${vs.length > 1 ? `<div class="seg" role="group" aria-label="Versão">${vs.map(x => `<button data-cv="${esc(x.key)}" aria-pressed="${x.key === cartaoVer}">${esc(x.v)}</button>`).join('')}</div>` : ''}
+    <div class="sheet">${cab}${svg}</div>
+    <p class="hint" style="margin-top:8px">${e.rows.length} itens · cabem <b>${porFolha}</b> ${porFolha === 1 ? 'cartão' : 'cartões'} por folha A4.${p.origem === 'site' ? ' O site já imprime este cartão junto com a prova; aqui é para repor um cartão perdido.' : ''}</p>
+    <div class="grid2"><div><label for="cFolhas">Folhas A4</label><input id="cFolhas" type="number" inputmode="numeric" min="1" max="30" value="1"></div><div style="align-self:end"><button class="btn pri" id="cPdf" style="width:100%">Baixar PDF</button></div></div>
+    <div class="btns"><button class="btn" id="cPng" style="flex:1">Imagem para colar na prova (PNG)</button></div>
+    <details class="card tips"><summary>Ao colar no Word ou imprimir</summary><ul>
+      <li>Redimensione a imagem só pelo canto, sem esticar; largura de pelo menos 12 cm.</li>
+      <li>Deixe margem branca em volta dos quadrados pretos e não corte nenhum deles.</li>
+      <li>Imprima em tamanho real (100%).</li>
+      <li>Cada versão tem o seu QR: use o cartão da versão certa em cada prova.</li></ul></details>`;
   $$('[data-cv]').forEach(b => b.onclick = () => { cartaoVer = b.dataset.cv; renderCartao(); });
-  $('#cN').onchange = ev => { cartaoN = +ev.target.value; renderCartao(); };
-  const pr = $('#cPrint'); if (pr) pr.onclick = () => print();
-  $('#cPng').onclick = async () => {
-    try {
-      const s1 = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, W = +s1.getAttribute('width'), H = +s1.getAttribute('height');
-      const cab2 = 110, gap = 40, n = cartaoN, cv = document.createElement('canvas'), sc = 2; cv.width = W * sc; cv.height = (cab2 + H) * n * sc + gap * (n - 1) * sc;
-      const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.scale(sc, sc);
-      const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
-      for (let i = 0; i < n; i++) {
-        const y = i * (cab2 + H + gap); ctx.fillStyle = '#111'; ctx.font = 'bold 26px Arial'; ctx.fillText(p.nome + (p.turma ? ' · ' + p.turma : ''), 20, y + 36);
-        ctx.font = '22px Arial'; ctx.fillText('Nome:', 20, y + 86); ctx.fillText('Nº:', 760, y + 86); ctx.fillRect(90, y + 90, 650, 1.5); ctx.fillRect(800, y + 90, 180, 1.5);
-        ctx.drawImage(img, 0, y + cab2, W, H);
-      }
-      const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-      salvarArquivo(`cartao-${(p.nome).replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}${e.v ? '-' + e.v : ''}.png`, blob, 'image/png');
-    } catch (err) { toast('Não consegui gerar a imagem: ' + (err.message || err)); }
-  };
+  const gera = async fn => { try { await fn(); } catch (err) { toast('Não consegui gerar o arquivo: ' + (err.message || err)); } };
+  $('#cPng').onclick = () => gera(async () => {
+    const sc = 2, cv = document.createElement('canvas'); cv.width = 1000 * sc; cv.height = (CAB + H) * sc;
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.scale(sc, sc);
+    await desenhaCartao(ctx, p, svg, 0);
+    salvarArquivo(`cartao-${nomeArqProva(p)}${e.v ? '-' + e.v : ''}.png`, await new Promise(r => cv.toBlob(r, 'image/png')), 'image/png');
+  });
+  $('#cPdf').onclick = () => gera(async () => {
+    const folhas = Math.max(1, Math.min(30, parseInt($('#cFolhas').value) || 1));
+    /* A4 a 150 dpi: 1240 x 1754 px, margem lateral de 1 cm */
+    const PW = 1240, PH = 1754, M = 60, sc = (PW - 2 * M) / 1000, cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PW, PH);
+    const usado = porFolha * (CAB + H) + (porFolha - 1) * GAP, y0 = Math.max(0, (PH / sc - usado) / 2);
+    ctx.save(); ctx.translate(M, 0); ctx.scale(sc, sc);
+    for (let i = 0; i < porFolha; i++) {
+      const y = y0 + i * (CAB + H + GAP); await desenhaCartao(ctx, p, svg, y);
+      if (i < porFolha - 1) { ctx.setLineDash([8, 8]); ctx.strokeStyle = '#999'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, y + CAB + H + GAP / 2); ctx.lineTo(1000, y + CAB + H + GAP / 2); ctx.stroke(); ctx.setLineDash([]); }
+    }
+    ctx.restore();
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92)), jpg = new Uint8Array(await blob.arrayBuffer());
+    const pdf = pdfDeJpegs(Array.from({ length: folhas }, () => ({ w: PW, h: PH, jpg })));
+    salvarArquivo(`cartoes-${nomeArqProva(p)}${e.v ? '-' + e.v : ''}.pdf`, pdf, 'application/pdf');
+  });
 }
 
 /* ---------- DADOS ---------- */

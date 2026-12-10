@@ -128,7 +128,7 @@ tbody tr:active{background:var(--sub)}
 
 @media print{
   body{padding:0;background:#fff}
-  .top,.tabbar,#toast,main>section:not(#v-cartao),#v-cartao .noprint{display:none!important}
+  .top,.tabbar,#toast,main>section:not(#v-cartao){display:none!important}
   main{padding:0;max-width:none}
   .sheet{border:0;padding:0;page-break-after:always}
 }
