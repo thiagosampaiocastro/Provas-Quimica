@@ -109,6 +109,10 @@ label{display:block;font-size:14px;font-weight:700;color:var(--mut);margin:14px 
 .q ol li>b{position:absolute;left:-1.9em;font-family:Archivo,sans-serif}
 .q .ln{border-bottom:1px solid #999;height:1.6em}
 .q .calc{border:1px dashed #888;margin-top:.5em;padding:3px 8px;font:.75em Archivo,sans-serif;color:#777;break-inside:avoid}
+.q li.rk{font-weight:600}.q .ck{color:#1d7a4c;font:700 .85em Archivo,sans-serif}
+.q .box.ans{justify-content:flex-start;color:#111;background:#eef7f1;border-color:#1d7a4c}
+.pk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:10px;border:1px solid var(--ln);border-radius:12px;margin-bottom:8px;cursor:pointer;color:var(--ink);font-weight:400;font-size:15px}
+.pk input{width:22px;height:22px;margin-top:2px;accent-color:var(--gr)}.pk .meta{margin-bottom:6px}.pk .tx{display:block;font-family:'Source Serif 4',Georgia,serif;max-height:6em;overflow:hidden}
 .q .box{border:1px solid #999;min-height:2.2em;margin-top:.4em;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;color:#555}
 .q img{max-width:100%;max-height:260px;display:block;margin:.4em auto}
 .card-r{border:1.5px solid #111;margin-top:14px;padding:8px 12px;font-family:Archivo,sans-serif;break-inside:avoid}
@@ -271,7 +275,7 @@ a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(
       <p class="hint" style="margin:0 0 4px">Use “Pôr na prova” em Minhas questões ou sorteie abaixo.</p>
       <ul class="sel" id="sel"></ul>
       <div class="tot"><span>Soma dos valores</span><span id="tot"></span></div>
-      <div class="btns"><button class="btn sm" id="dist">Dividir o valor total igualmente</button><a class="btn sm lnk" href="#questoes">Escolher nas minhas questões</a></div>
+      <div class="btns"><button class="btn sm" id="dist">Dividir o valor total igualmente</button><button class="btn sm pri" id="pick">Escolher questões</button></div>
       <details class="more"><summary>Sortear questões</summary>
         <div class="row">
           <div><label for="s-disc">Área</label><select id="s-disc"></select></div>
@@ -308,6 +312,7 @@ a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(
       <div class="btns" style="margin-top:0">
         <button class="btn pri" id="pr2">PDF da prova</button>
         <button class="btn" id="prg">PDF do gabarito</button>
+        <button class="btn" id="prr">PDF com gabarito para a turma</button>
         <a class="btn lnk" href="#corrigir">Corrigir com a câmera</a>
         <button class="btn" id="tex">LaTeX (.tex)</button>
         <button class="btn" id="bk">Backup (.json)</button>
@@ -523,11 +528,11 @@ function headHTML(h,v,tot){const dt=h.data?h.data.split('-').reverse().join('/')
   <div class="w4"><small>Nome</small></div><div class="w2"><small>Matrícula</small></div>
   <div class="w4"><small>Valor da avaliação</small>${fmtPts(tot)}</div><div class="w2"><small>Nota</small></div></div>`}
 const fmtPts=x=>(+x).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2})+' pt';
-function qHTML(z){const q=z.q;let b='';
-  if(q.tipo==='me')b=`<ol>${z.alts.map((a,k)=>`<li><b>(${L[k].toLowerCase()})</b> ${tx(a.t)}</li>`).join('')}</ol>`+(q.calc>0?`<div class="calc" style="height:${(+q.calc)*1.6}em">Espaço para cálculos</div>`:'');
-  if(q.tipo==='vf')b=`<ol>${z.vf.map(x=>`<li><b>(&nbsp;&nbsp;&nbsp;)</b> ${tx(x.t)}</li>`).join('')}</ol>`;
-  if(q.tipo==='num')b=`<div class="box">Resposta: ________________ ${esc(q.un||'')}</div>`;
-  if(q.tipo==='disc')b='<div class="ln"></div>'.repeat(Math.max(1,+q.linhas||5));
+function qHTML(z,an){const q=z.q;let b='';
+  if(q.tipo==='me')b=`<ol>${z.alts.map((a,k)=>`<li${an&&a.ok?' class="rk"':''}><b>(${L[k].toLowerCase()})</b> ${tx(a.t)}${an&&a.ok?' <span class="ck">✓ correta</span>':''}</li>`).join('')}</ol>`+(q.calc>0&&!an?`<div class="calc" style="height:${(+q.calc)*1.6}em">Espaço para cálculos</div>`:'');
+  if(q.tipo==='vf')b=`<ol>${z.vf.map(x=>`<li><b>(${an?`<span class="ck">${x.v?'V':'F'}</span>`:'&nbsp;&nbsp;&nbsp;'})</b> ${tx(x.t)}</li>`).join('')}</ol>`;
+  if(q.tipo==='num')b=an?`<div class="box ans">Resposta: ${esc(z.ans)}</div>`:`<div class="box">Resposta: ________________ ${esc(q.un||'')}</div>`;
+  if(q.tipo==='disc')b=an?`<div class="box ans" style="display:block;padding:6px 10px"><b>Resposta esperada:</b> ${tx(q.resp||'—')}</div>`:'<div class="ln"></div>'.repeat(Math.max(1,+q.linhas||5));
   return`<div class="q"><div class="h">Questão ${z.n} <span>(${fmtPts(z.pts)})</span></div>${tx(z.enun)}${q.img?`<img src="${esc(q.img)}" alt="Figura da questão ${z.n}">`:''}${b}</div>`}
 function cardHTML(zs){const obj=zs.filter(z=>z.q.tipo==='me'||z.q.tipo==='vf');if(!obj.length)return'';
   return`<div class="card-r"><h3>Cartão-resposta</h3><div class="g">${obj.map(z=>z.q.tipo==='me'?`<div><b>${z.n}</b>${z.alts.map((_,k)=>`<span class="o">${L[k]}</span>`).join('')}</div>`:`<div><b>${z.n}</b>${z.vf.map((_,k)=>`<span style="font-size:.8em">${k+1}</span><span class="o">V</span><span class="o">F</span>`).join('')}</div>`).join('')}</div></div>`}
@@ -537,12 +542,13 @@ function gabHTML(vs){const h=st.prova.h;
 function versions(){return L.slice(0,+st.prova.o.ver).split('')}
 function sheet(){
   const p=st.prova,vs=versions(),sh=$('#show'),cur=sh.value;
-  sh.innerHTML=(vs.length>1?vs.map(v=>`<option value="${v}">Versão ${v}</option>`).join('')+'<option value="all">Todas as versões</option>':'<option value="A">Prova</option>')+'<option value="gab">Gabarito</option><option value="allg">Tudo (provas e gabarito)</option>';
+  sh.innerHTML=(vs.length>1?vs.map(v=>`<option value="${v}">Versão ${v}</option>`).join('')+'<option value="all">Todas as versões</option>':'<option value="A">Prova</option>')+'<option value="resol">Prova com gabarito (para a turma)</option><option value="gab">Gabarito</option><option value="allg">Tudo (provas e gabarito)</option>';
   sh.value=[...sh.options].some(x=>x.value===cur)?cur:sh.options[0].value;
   const tot=p.items.reduce((s,i)=>s+(+i.pts||0),0),sel=sh.value;
+  const resol=v=>{const zs=build(v);return`<div class="paper" style="--fs:${p.o.fs}pt">${headHTML({...p.h,tit:(p.h.tit||'Avaliação')+' · com gabarito'},vs.length>1?v:'',tot)}<div class="qs ${p.o.col==='2'?'c2':''}">${zs.map(z=>qHTML(z,1)).join('')}</div></div>`};
   const one=v=>{const zs=build(v);return`<div class="paper" style="--fs:${p.o.fs}pt">${headHTML(p.h,vs.length>1?v:'',tot)}${p.h.ins?`<div class="ins">${tx(p.h.ins)}</div>`:''}${p.o.card==='top'?cardHTML(zs):''}<div class="qs ${p.o.col==='2'?'c2':''}">${zs.length?zs.map(qHTML).join(''):'<p class="empty">Nenhuma questão na prova. Adicione pelo banco ou pelo sorteio.</p>'}</div></div>${p.o.card==='qr'?omrPaper(v,zs,vs.length>1):''}`};
   const el=$('#sheet');
-  el.innerHTML=sel==='gab'?gabHTML(vs):sel==='all'?vs.map(one).join(''):sel==='allg'?vs.map(one).join('')+gabHTML(vs):one(sel);
+  el.innerHTML=sel==='resol'?vs.map(resol).join(''):sel==='gab'?gabHTML(vs):sel==='all'?vs.map(one).join(''):sel==='allg'?vs.map(one).join('')+gabHTML(vs):one(sel);
   math(el);clearTimeout(sheet.t);sheet.t=setTimeout(save,800)}
 
 /* ---------- painel da prova ---------- */
@@ -578,6 +584,19 @@ $('#show').onchange=sheet;
 const doPrint=()=>{try{window.print()}catch(e){}};
 $('#pr').onclick=$('#pr2').onclick=()=>{const sh=$('#show');if(sh.value==='gab')sh.value=sh.options[0].value;if(versions().length>1&&sh.value!=='all'&&sh.value!=='allg')sh.value='all';sheet();setTimeout(doPrint,300)};
 $('#prg').onclick=()=>{$('#show').value='gab';sheet();setTimeout(doPrint,300)};
+$('#prr').onclick=()=>{$('#show').value='resol';sheet();setTimeout(doPrint,300)};
+
+/* ---------- seletor de questões ---------- */
+function picker(){modal('Escolher questões para a prova',`<div class="filt" style="grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))"><input id="pk-q" type="search" placeholder="Procurar" aria-label="Procurar"><select id="pk-d" aria-label="Área"></select><select id="pk-n" aria-label="Nível"><option value="">Todos os níveis</option><option value="f">Fácil</option><option value="m">Médio</option><option value="d">Difícil</option></select><select id="pk-t" aria-label="Tipo"><option value="">Todos os tipos</option><option value="me">Objetiva</option><option value="mista">Mista</option><option value="vf">V ou F</option><option value="num">Numérica</option><option value="disc">Discursiva</option></select></div><p class="hint" id="pk-c" style="margin:-8px 0 8px"></p><div id="pk-l"></div>`,[['Concluir',()=>{close();refresh()}]]);
+  fillSelect($('#pk-d'),[...new Set([...AREAS,...uniq('disc')])],'Todas as áreas');
+  const draw=()=>{const s=$('#pk-q').value.toLowerCase(),d=$('#pk-d').value,n=$('#pk-n').value,t=$('#pk-t').value,inP=new Set(st.prova.items.map(x=>x.id));
+    const qs=st.qs.filter(q=>(!s||(q.enun+' '+(q.top||'')).toLowerCase().includes(s))&&(!d||q.disc===d)&&(!n||q.niv===n)&&(!t||(t==='mista'?q.tipo==='me'&&q.calc>0:t==='me'?q.tipo==='me'&&!(q.calc>0):q.tipo===t)));
+    $('#pk-c').textContent=st.prova.items.length+' na prova · '+qs.length+' listadas';
+    $('#pk-l').innerHTML=qs.map(q=>`<label class="pk"><input type="checkbox" data-pk="${esc(q.id)}" ${inP.has(q.id)?'checked':''}><span><span class="meta"><i class="t">${tipoL(q)}</i>${q.disc?`<i>${esc(q.disc)}</i>`:''}${q.top?`<i>${esc(q.top)}</i>`:''}<i>${NIV[q.niv]||''}</i></span><span class="tx">${tx(q.enun)}</span></span></label>`).join('')||'<p class="hint">Nenhuma questão com esses filtros.</p>';math($('#pk-l'))};
+  ['#pk-q','#pk-d','#pk-n','#pk-t'].forEach(x=>$(x).addEventListener('input',draw));
+  $('#pk-l').addEventListener('change',e=>{const id=e.target.dataset.pk;if(!id)return;const it=st.prova.items,i=it.findIndex(x=>x.id===id);if(e.target.checked&&i<0){const q=st.qs.find(x=>x.id===id);it.push({id,pts:q.pts||1})}else if(!e.target.checked&&i>=0)it.splice(i,1);save();selList();$('#pk-c').textContent=it.length+' na prova'});
+  draw()}
+$('#pick').onclick=picker;
 
 /* ---------- exportação ---------- */
 function dl(name,text,type){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();a.remove()}catch(e){}}
