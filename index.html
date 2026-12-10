@@ -952,6 +952,12 @@ function omrLayoutV1(rows){const W=1000,M=40,y0=330,mo=Math.max(2,...rows.map(r=
   rows.forEach((r,i)=>{const c=Math.floor(i/rpc),rr=i%rpc;for(let k=0;k<r.opts;k++)bub.push({i,k,x:60+c*cw+78+k*46+18,y:y0+rr*42+21})});
   const mk=[[20,20],[W-20-M,20],[20,H-20-M],[W-20-M,H-20-M]].map(([x,y])=>({x,y,cx:x+M/2,cy:y+M/2}));
   return{W,H,M,bub,mk,R:15,rpc,cw,y0,qr:{x:70,y:70,s:230},qc:[185,185]}}
+/* cartão v3: v2 + faixa "Nome:" dentro dos marcadores (recortada pelo leitor); mesma geometria do app Corretor */
+function omrLayoutV3(rows){const W=1000,M=34,y0=60,X0=250,XW=715,P=42,RP=40,CH=70,mo=Math.max(2,...rows.map(r=>r.opts)),colW=62+mo*P,cols=Math.max(1,Math.min(4,Math.floor(XW/colW))),rpc=Math.max(1,Math.ceil(rows.length/cols)),cw=XW/cols;
+  const H=Math.max(y0+CH+rpc*RP,y0+205)+52,bub=[];
+  rows.forEach((r,i)=>{const c=Math.floor(i/rpc),rr=i%rpc;for(let k=0;k<r.opts;k++)bub.push({i,k,x:X0+c*cw+58+k*P+16,y:y0+CH+rr*RP+20})});
+  const mk=[[16,16],[W-16-M,16],[16,H-16-M],[W-16-M,H-16-M]].map(([x,y])=>({x,y,cx:x+M/2,cy:y+M/2}));
+  return{W,H,M,bub,mk,R:14,rpc,cw,y0,CH,nome:{x:X0,y:y0-8,w:965-X0,h:CH-8},qr:{x:62,y:58,s:160},qc:[142,138]}}
 /* cartão v2: compacto, logo após o cabeçalho, QR 160 à esquerda */
 function omrLayout(rows){const W=1000,M=34,y0=60,X0=250,XW=715,P=42,RP=40,mo=Math.max(2,...rows.map(r=>r.opts)),colW=62+mo*P,cols=Math.max(1,Math.min(4,Math.floor(XW/colW))),rpc=Math.max(1,Math.ceil(rows.length/cols)),cw=XW/cols;
   const H=Math.max(y0+rpc*RP,y0+205)+52,bub=[];
@@ -962,17 +968,18 @@ function qrSVG(text,x,y,size){if(!window.qrcode)return`<text x="${x}" y="${y+20}
   const qr=qrcode(0,'M');qr.addData(text);qr.make();const n=qr.getModuleCount(),m=size/(n+8);let d='';
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))d+=`M${(x+(c+4)*m).toFixed(2)} ${(y+(r+4)*m).toFixed(2)}h${m.toFixed(2)}v${m.toFixed(2)}h-${m.toFixed(2)}z`;
   return`<rect x="${x}" y="${y}" width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/>`}
-function omrSVG(pid,v,rows,h,tot){const lay=omrLayout(rows),pl=payload(pid,v,rows);
+function omrSVG(pid,v,rows,h,tot){const lay=omrLayoutV3(rows),pl=payload(pid,v,rows);
   const txt=(x,y,s,t,w='400',a='start',f='#111')=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="${w}" text-anchor="${a}" fill="${f}" font-family="Archivo,Arial,sans-serif">${esc(t)}</text>`;
   let g=lay.mk.map(m=>`<rect x="${m.x}" y="${m.y}" width="${lay.M}" height="${lay.M}" fill="#000"/>`).join('');
   g+=qrSVG(pl,lay.qr.x,lay.qr.y,lay.qr.s);
   g+=txt(142,252,v?30:22,v?'Versão '+v:'Prova única','800','middle');
+  if(lay.nome)g+=txt(250,lay.y0+40,17,'Nome:','700')+`<line x1="${250+62}" y1="${lay.y0+46}" x2="965" y2="${lay.y0+46}" stroke="#111" stroke-width="1.2"/>`;
   rows.forEach((r,i)=>{const b=lay.bub.find(x=>x.i===i&&x.k===0);g+=txt(b.x-26,b.y+6,17,r.lab,'800','end')});
   g+=lay.bub.map(b=>`<circle cx="${b.x}" cy="${b.y}" r="${lay.R}" fill="none" stroke="#222" stroke-width="1.6"/>`+txt(b.x,b.y+5,12,rows[b.i].L[b.k],'700','middle','#9a9a9a')).join('');
   return`<svg class="omr" viewBox="0 0 ${lay.W} ${lay.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Folha de respostas${v?' da versão '+v:''}"><rect width="${lay.W}" height="${lay.H}" fill="#fff"/>${g}</svg>`}
 function omrBlock(v,zs,multi){const p=st.prova;p.pid=p.pid||uid();const rows=omrRows(zs);if(!rows.length)return'';
-  const k=st.keys=st.keys||{},ent=k[p.pid]=k[p.pid]||{v:{}},hh=rowsHash(rows);ent.nome=p.h.tit||'Avaliação';ent.turma=p.h.turma||'';ent.at=today();ent.v[v+'.'+hh]=rows.map(({q,lab,opts,ans,pts,L})=>({q,lab,opts,ans,pts,L}));ent.layout='v2';ent.qr=true;
-  return`<div class="omrw">${omrSVG(p.pid,multi?v:'',rows,p.h,0)}<p>Cartão-resposta: preencha a bolha inteira com caneta azul ou preta, uma por questão. Não risque os quadrados pretos nem o QR code.</p></div>`}
+  const k=st.keys=st.keys||{},ent=k[p.pid]=k[p.pid]||{v:{}},hh=rowsHash(rows);ent.nome=p.h.tit||'Avaliação';ent.turma=p.h.turma||'';ent.at=today();ent.v[v+'.'+hh]=rows.map(({q,lab,opts,ans,pts,L})=>({q,lab,opts,ans,pts,L}));ent.layout='v3';ent.qr=true;
+  return`<div class="omrw">${omrSVG(p.pid,multi?v:'',rows,p.h,0)}<p>Cartão-resposta: escreva o seu nome na linha do cartão e preencha uma bolha por questão, inteira, com caneta azul ou preta. Não risque os quadrados pretos nem o QR code.</p></div>`}
 
 /* ---------- leitura da folha ---------- */
 LIBS.jsqr=['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'];
@@ -987,7 +994,7 @@ async function scanCanvas(cv){await lib('jsqr');const w=cv.width,h=cv.height,ctx
     if(c){for(const k in c.location)c.location[k]={x:c.location[k].x*w/c2.width,y:c.location[k].y*h/c2.height};code=c}}
   if(!code)return{err:'Não encontrei o QR code. Aproxime a câmera e evite reflexo sobre a folha.'};
   const parts=code.data.split('|');if(parts[0]!=='EP1'||parts.length<4)return{err:'Este QR code não é de uma folha de respostas do Elaborador de provas.'};
-  const[,pid,v,hh]=parts,ent=(st.keys||{})[pid]||{v:{}},rows=ent.v[v+'.'+hh],LAY=ent.layout==='v2'?omrLayout:omrLayoutV1;
+  const[,pid,v,hh]=parts,ent=(st.keys||{})[pid]||{v:{}},rows=ent.v[v+'.'+hh],LAY=ent.layout==='v3'?omrLayoutV3:ent.layout==='v2'?omrLayout:omrLayoutV1;
   if(!rows)return{err:'Esta folha foi montada em outro aparelho ou numa versão anterior da prova. Abra a correção no aparelho onde a prova foi montada (ou importe o backup .json de lá).',pid,v};
   const g=new Float32Array(w*h);for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=.299*D[j]+.587*D[j+1]+.114*D[j+2];
   const I=new Float64Array((w+1)*(h+1));for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=g[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+s}}
@@ -1020,7 +1027,10 @@ async function scanCanvas(cv){await lib('jsqr');const w=cv.width,h=cv.height,ctx
   const meas=lay.bub.map(b=>({...b,...fillOf(b)})),fs=meas.map(m=>m.f).sort((a,b)=>a-b),base=fs[Math.floor(fs.length*.3)]||0,thr=Math.max(.4,base+.28);
   const out=rows.map((r,i)=>{const ms=meas.filter(m=>m.i===i),on=ms.filter(m=>m.f>=thr);let mk=null,st3='branco';
     if(on.length===1){mk=on[0].k;st3=mk===r.ans?'certa':'errada'}else if(on.length>1)st3='múltipla';return{...r,mk,st:st3,ms}});
-  return{pid,v,rows:out}}
+  let nomeImg=null;if(lay.nome){try{const n=lay.nome,ow=480,oh=Math.round(ow*n.h/n.w),oc=document.createElement('canvas');oc.width=ow;oc.height=oh;const ox=oc.getContext('2d'),od=ox.createImageData(ow,oh);
+    for(let y=0;y<oh;y++)for(let x=0;x<ow;x++){const[sx,sy]=Hm(n.x+x*n.w/ow,n.y+y*n.h/oh),ix=Math.round(sx),iy=Math.round(sy),o=(y*ow+x)*4;if(ix<0||iy<0||ix>=w||iy>=h){od.data[o+3]=255;continue}const j=(iy*w+ix)*4;od.data[o]=D[j];od.data[o+1]=D[j+1];od.data[o+2]=D[j+2];od.data[o+3]=255}
+    ox.putImageData(od,0,0);nomeImg=oc.toDataURL('image/jpeg',.7)}catch(e){}}
+  return{pid,v,rows:out,nomeImg}}
 function drawScan(cv,res){const ctx=cv.getContext('2d');ctx.lineWidth=Math.max(2,cv.width/400);
   for(const r of res.rows||[])for(const m of r.ms){const isAns=m.k===r.ans,isMk=m.k===r.mk;if(!isAns&&!isMk&&r.st!=='múltipla')continue;if(r.st==='múltipla'&&m.f<.4)continue;
     ctx.strokeStyle=r.st==='certa'&&isMk?'#1d7a4c':isMk||r.st==='múltipla'?'#d32f2f':'#e0a100';ctx.beginPath();ctx.arc(m.cx,m.cy,m.r*1.15,0,7);ctx.stroke()}}
@@ -1034,7 +1044,7 @@ function showRes(res){const el=$('#res');lastRes=res;
   el.innerHTML=`<h2>${esc(nome)} <span>versão ${esc(res.v)}</span></h2><div class="score">${fmtN(nota)} <small>de ${fmtN(max)} pt · ${ac.length} de ${rs.length} marcações certas</small></div>
     <div class="rq">${rs.map(r=>`<span class="${r.st==='certa'?'ok':r.st==='errada'?'no':'bl'}" title="Gabarito ${r.L[r.ans]}">${esc(r.lab)}: ${r.mk===null?(r.st==='múltipla'?'dupla':'—'):r.L[r.mk]}${r.st==='certa'?' ✓':' → '+r.L[r.ans]}</span>`).join('')}</div>
     <p class="hint">Verde: certa. Vermelho: errada (mostra o gabarito). Amarelo: em branco ou com duas marcas, que valem zero. Confira o destaque na foto antes de salvar.</p>
-    <label for="aluno">Aluno</label><input id="aluno" placeholder="Nome ou matrícula">
+    <label for="aluno">Aluno</label>${res.nomeImg?`<img src="${res.nomeImg}" alt="Nome escrito pelo aluno no cartão" style="display:block;width:100%;max-width:480px;border:1px solid var(--ln);border-radius:8px;margin:4px 0 6px">`:''}<input id="aluno" placeholder="Nome ou matrícula">
     <div class="btns"><button class="btn pri" id="rsv">Salvar resultado</button><button class="btn" id="rnext">Ler próxima folha</button></div>`;
   $('#rsv').onclick=()=>{st.results.unshift({at:stamp(),pid:res.pid,prova:nome,v:res.v,aluno:$('#aluno').value.trim(),nota,max,marks:rs.map(r=>r.lab+'='+(r.mk===null?(r.st==='múltipla'?'*':'-'):r.L[r.mk])).join(' ')});save();results();toast('Resultado salvo');nextScan()};
   $('#rnext').onclick=nextScan;setTimeout(()=>$('#aluno')?.focus(),50)}
@@ -1057,7 +1067,7 @@ function nextScan(){if(!stream){$('#cv').hidden=true;$('#scanmsg').hidden=false;
   loop=setInterval(async()=>{if(busy)return;const vd=$('#vid');if(!vd.videoWidth)return;busy=true;const r=await scanFrom(vd,vd.videoWidth,vd.videoHeight);busy=false;
     if(r.rows&&!r.err){clearInterval(loop);$('#camw').hidden=true;$('#cv').hidden=false;showRes(r)}else if(r.pid)showRes(r)},600)}
 $('#camx').onclick=()=>{clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('#camw').hidden=true;$('#scanmsg').hidden=false};
-window.__provas={omrSVG,scanFrom,omrLayout,omrLayoutV1,omrRows,build,payload,rowsHash,get st(){return st},get fb(){return fb}};
+window.__provas={omrSVG,scanFrom,omrLayout,omrLayoutV1,omrLayoutV3,omrRows,build,payload,rowsHash,get st(){return st},get fb(){return fb}};
 
 /* ---------- rotas ---------- */
 const VIEWS=['questoes','prova','provas','corrigir'];
