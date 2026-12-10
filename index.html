@@ -464,8 +464,14 @@ function sample(){const qs=sampleQs(),pick=['ex-g1','ex-g2','ex-o1','ex-f1','ex-
 }
 let st;
 try{st=JSON.parse(localStorage.getItem(K))}catch(e){}
-if(!st||!Array.isArray(st.qs))st=sample();
-if(st.prova.o.card===true)st.prova.o.card='qr';else if(st.prova.o.card===false||st.prova.o.card===undefined)st.prova.o.card='none';
+/* completa qualquer banco carregado (ex.: arquivo só com {qs:[...]}) com a estrutura mínima */
+function norm(d){if(Array.isArray(d))d={qs:d};if(!d||typeof d!=='object'||!Array.isArray(d.qs))return null;
+  const def=sample().prova,p=d.prova&&typeof d.prova==='object'?d.prova:{};
+  d.prova={...p,h:{...def.h,...(p.h||{})},items:Array.isArray(p.items)?p.items.filter(x=>x&&d.qs.some(q=>q.id===x.id)):[],o:{...def.o,...(p.o||{})}};
+  const c=d.prova.o.card;d.prova.o.card=c===true?'qr':c===false||c===undefined||c===null?'none':c;
+  if(!Array.isArray(d.saved))d.saved=[];if(!Array.isArray(d.results))d.results=[];if(!d.keys||typeof d.keys!=='object')d.keys={};return d}
+try{st=norm(JSON.parse(localStorage.getItem(K)))}catch(e){st=null}
+if(!st)st=sample(),norm(st);
 let lastJ=null;const body=()=>{const u=st.upd;delete st.upd;const j=JSON.stringify(st);st.upd=u;return j};
 const save=()=>{if(lastJ===null){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}return}const j=body();if(j===lastJ)return;lastJ=j;st.upd=Date.now();try{localStorage.setItem(K,JSON.stringify(st))}catch(e){toast('Não foi possível salvar neste navegador')}if(window.__cloudQ)__cloudQ()};
 
@@ -1056,7 +1062,7 @@ function sy(m,er){fb.state=m;const e=$('#ac-sy');e.textContent=m;e.className=er?
 function idb(mode,fn){return new Promise((ok,no)=>{const r=indexedDB.open('elaborador-provas',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
   r.onsuccess=()=>{const tx=r.result.transaction('kv',mode),q=fn(tx.objectStore('kv'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)};r.onerror=()=>no(r.error)})}
 const hGet=()=>idb('readonly',s=>s.get('banco')).catch(()=>null),hSet=h=>idb('readwrite',s=>h?s.put(h,'banco'):s.delete('banco')).catch(()=>{});
-function fix(){st.saved=st.saved||[];st.results=st.results||[];st.keys=st.keys||{};if(st.prova.o.card===true)st.prova.o.card='qr';else if(st.prova.o.card===false||st.prova.o.card===undefined)st.prova.o.card='none'}
+function fix(){norm(st)}
 function adopt(d){try{localStorage.setItem(K+'.bak',localStorage.getItem(K)||'')}catch(e){}st=d;fix();lastJ=null;lists();prova();bank();route();lastJ=body();try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
 async function readF(){const f=await fb.h.getFile(),t=await f.text();let d=null;if(t.trim())try{d=JSON.parse(t)}catch(e){throw new Error('O arquivo não é um banco válido (JSON com erro).')}
   if(d&&Array.isArray(d))d={qs:d};if(d&&!Array.isArray(d.qs))throw new Error('O arquivo não contém um banco de questões.');return{d,lm:f.lastModified}}
@@ -1079,6 +1085,7 @@ async function link(h,mode){fb.h=h;await hSet(h);$('#fsb').hidden=true;$('#acct'
   if(!d){await writeF();sy('Salvo em '+h.name+' · '+stamp2());return}
   const known=+localStorage.getItem(LMK)||0,su=+localStorage.getItem(SUK)||0;
   const take=()=>{adopt(d);mk(lm,d.upd);sy('Aberto · '+d.qs.length+' questões · '+stamp2())};
+  if(mode==='open'&&!d.prova&&!d.upd){const ids=new Set(d.qs.map(q=>q.id)),m={...st,qs:[...d.qs,...st.qs.filter(q=>!ids.has(q.id))]};adopt(m);await writeF();sy('Salvo · '+stamp2());toast(d.qs.length+' questões do arquivo juntadas ao banco');return}
   if(mode==='open'||!known){take();toast('Banco aberto: '+d.qs.length+' questões');return}
   const fileCh=lm!==known&&(d.upd||0)!==su,locCh=(st.upd||0)!==su;
   if(fileCh&&locCh){fb.upd=su;conflict(d)}else if(fileCh)take();else if(locCh){fb.upd=d.upd||0;await push()}else{mk(lm,d.upd);sy('Sincronizado · '+stamp2())}}
