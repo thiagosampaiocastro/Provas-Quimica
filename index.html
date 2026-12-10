@@ -29,18 +29,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabs a[aria-current]{background:var(--pn);color:var(--ink);box-shadow:0 1px 3px #0002}
 .bar .sp{flex:1}
 .bar small{color:var(--mut);font-size:13px}
-.gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px}
-.gate[hidden]{display:none}
-.gate>div{max-width:440px;text-align:center;background:var(--pn);border:1px solid var(--ln);border-radius:20px;padding:36px 32px}
-.gate svg{width:56px;height:56px}
-.gate h1{font-size:24px;margin:14px 0 8px}
-.gate p{color:var(--mut);margin:0 0 22px;line-height:1.5}
-.gate .btn{width:100%}
-.gate small{display:block;margin-top:14px;color:var(--mut)}
+.fsb{background:var(--grs);border-bottom:1px solid var(--ln)}
+.fsb[hidden]{display:none}
+.fsb>div{max-width:1280px;margin:0 auto;padding:10px max(3vw,16px);display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+.fsb p{margin:0}.fsb .btn{min-height:36px}
+.fsb .n,.fsb.nofs .y{display:none}.fsb.nofs .n{display:block}
 .acct{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
 .acct[hidden]{display:none}
 .acct .btn{min-height:32px;padding:0 14px;font-size:13px}
-.acct .er{color:var(--red)}
+.acct .er{color:var(--red);cursor:pointer;text-decoration:underline}
+#ac-em{font-weight:700;color:var(--ink)}
 main{max-width:1280px;margin:0 auto;padding:24px max(3vw,16px) 64px}
 .view{display:none}.view.on{display:block}
 .ph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 18px}
@@ -214,7 +212,7 @@ a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(
 @media print{
   @page{size:A4;margin:14mm}
   body{background:#fff}
-  .bar,.gate,.noprint,.ph,.mod,.toast,.dtop,#v-questoes,#v-exemplos,#v-provas,#v-corrigir{display:none!important}
+  .bar,.fsb,.noprint,.ph,.mod,.toast,.dtop,#v-questoes,#v-exemplos,#v-provas,#v-corrigir{display:none!important}
   main{padding:0;max-width:none}
   #v-prova.on,.grid2{display:block}
   .paper{box-shadow:none;padding:0;max-width:none}
@@ -234,14 +232,13 @@ a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(
   </nav>
   <span class="sp"></span>
   <small id="stat"></small>
-  <span class="acct" id="acct" hidden><span id="ac-sy"></span><span id="ac-em"></span><button class="btn" id="ac-out">Sair</button></span>
+  <span class="acct" id="acct" hidden><span id="ac-em"></span><span id="ac-sy"></span><button class="btn" id="ac-tr">Trocar</button></span>
 </div></header>
-<div class="gate" id="gate" hidden><div>
-  <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--gr)"/><path d="M13 8h6M14 8v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V8" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M11 21h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
-  <h1>Elaborador de provas</h1>
-  <p>Entre com a sua conta Google. O banco de questões, as provas e os gabaritos ficam num arquivo do seu Google Drive, e você usa o mesmo banco em qualquer computador.</p>
-  <button class="btn pri" id="g-in">Entrar com Google</button>
-  <small id="g-msg"></small>
+<div class="fsb" id="fsb" hidden><div>
+  <p class="y">Seu banco está guardado só neste navegador. Para usar em qualquer computador, grave-o num arquivo dentro da pasta do <b>Google Drive para computador</b>.</p>
+  <p class="y"><button class="btn pri" id="fsb-n">Criar banco novo</button> <button class="btn" id="fsb-o">Abrir banco</button></p>
+  <p class="n">Este navegador não grava direto em arquivo (use Chrome ou Edge no computador). Aqui você pode baixar o banco e trazê-lo de volta por Importar.</p>
+  <p class="n"><button class="btn" id="fsb-d">Baixar banco (.json)</button></p>
 </div></div>
 <main>
 <section class="view" id="v-questoes">
@@ -476,7 +473,8 @@ let st;
 try{st=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!st||!Array.isArray(st.qs))st=sample();
 if(st.prova.o.card===true)st.prova.o.card='qr';else if(st.prova.o.card===false||st.prova.o.card===undefined)st.prova.o.card='none';
-const save=()=>{st.upd=Date.now();try{localStorage.setItem(K,JSON.stringify(st))}catch(e){toast('Não foi possível salvar neste navegador')}if(window.__cloudQ)__cloudQ()};
+let lastJ=null;const body=()=>{const u=st.upd;delete st.upd;const j=JSON.stringify(st);st.upd=u;return j};
+const save=()=>{if(lastJ===null){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}return}const j=body();if(j===lastJ)return;lastJ=j;st.upd=Date.now();try{localStorage.setItem(K,JSON.stringify(st))}catch(e){toast('Não foi possível salvar neste navegador')}if(window.__cloudQ)__cloudQ()};
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
 function math(el){if(window.renderMathInElement)try{renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}}
@@ -1051,7 +1049,7 @@ function nextScan(){if(!stream){$('#cv').hidden=true;$('#scanmsg').hidden=false;
   loop=setInterval(async()=>{if(busy)return;const vd=$('#vid');if(!vd.videoWidth)return;busy=true;const r=await scanFrom(vd,vd.videoWidth,vd.videoHeight);busy=false;
     if(r.rows&&!r.err){clearInterval(loop);$('#camw').hidden=true;$('#cv').hidden=false;showRes(r)}else if(r.pid)showRes(r)},600)}
 $('#camx').onclick=()=>{clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('#camw').hidden=true;$('#scanmsg').hidden=false};
-window.__provas={omrSVG,scanFrom,omrLayout,omrRows,build,payload,rowsHash,get st(){return st},get cloud(){return cloud}};
+window.__provas={omrSVG,scanFrom,omrLayout,omrRows,build,payload,rowsHash,get st(){return st},get fb(){return fb}};
 
 /* ---------- rotas ---------- */
 const VIEWS=['questoes','exemplos','prova','provas','corrigir'];
@@ -1059,66 +1057,64 @@ function route(){let v=location.hash.slice(1);if(v==='banco')v='questoes';if(!VI
   $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.id==='t-'+v));
   if(v==='exemplos')exemplos();if(v==='provas')saved();if(v==='prova')sheet();if(v==='corrigir')results()}
 addEventListener('hashchange',route);
-lists();prova();bank();route();draft=blank();
+lists();prova();bank();route();draft=blank();lastJ=body();
 
-/* ---------- login Google e banco no Google Drive ---------- */
-/* CLIENT_ID: ID do cliente OAuth (tipo "Aplicativo da Web") criado no Google Cloud.
-   Vazio = modo local, sem login, dados só neste navegador. O ID não é segredo. */
-const CLIENT_ID='';
-const SCOPE='https://www.googleapis.com/auth/drive.file openid email',FNAME='elaborador-provas.json',TK=K+'.tok';
-const cloud={tok:null,exp:0,fid:null,email:'',busy:false,dirty:false,t:0,tc:null,state:''};
-function sy(m,er){cloud.state=m;const e=$('#ac-sy');e.textContent=m;e.className=er?'er':''}
-function gsi(){return new Promise((ok,no)=>{if(window.google&&google.accounts)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=1;s.onload=()=>ok();s.onerror=()=>no(new Error('gsi'));document.head.appendChild(s);setTimeout(()=>no(new Error('gsi')),15000)})}
-function getTok(prompt){return new Promise((ok,no)=>{
-  if(!cloud.tc)cloud.tc=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,callback:()=>{}});
-  cloud.tc.callback=r=>{if(r.error)return no(new Error(r.error));cloud.tok=r.access_token;cloud.exp=Date.now()+(r.expires_in-120)*1000;try{sessionStorage.setItem(TK,JSON.stringify({t:cloud.tok,e:cloud.exp}))}catch(e){}ok()};
-  cloud.tc.error_callback=e=>no(new Error(e&&e.type||'popup'));
-  cloud.tc.requestAccessToken({prompt})})}
-async function api(url,o={}){
-  const r=await fetch(url,{...o,headers:{...(o.headers||{}),Authorization:'Bearer '+cloud.tok}});
-  if(r.status===401){cloud.tok=null;try{sessionStorage.removeItem(TK)}catch(e){}throw Object.assign(new Error('401'),{auth:1})}
-  if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));return r}
-const DV='https://www.googleapis.com/drive/v3/files',UP='https://www.googleapis.com/upload/drive/v3/files';
-async function findFile(){const q=encodeURIComponent("name='"+FNAME+"' and trashed=false");
-  const d=await(await api(DV+'?q='+q+'&spaces=drive&orderBy=modifiedTime%20desc&fields=files(id,modifiedTime)')).json();return d.files&&d.files[0]?d.files[0].id:null}
-async function push(){
-  if(cloud.busy){cloud.dirty=true;return}
-  if(!cloud.tok||Date.now()>cloud.exp){sy('Sessão expirada · clique para reconectar',1);$('#ac-sy').onclick=reconnect;cloud.dirty=true;return}
-  cloud.busy=true;cloud.dirty=false;sy('Salvando no Drive…');
-  try{const body=JSON.stringify(st);
-    if(cloud.fid)await api(UP+'/'+cloud.fid+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});
-    else{const b='ep'+Math.random().toString(36).slice(2),meta=JSON.stringify({name:FNAME,mimeType:'application/json'});
-      const d=await(await api(UP+'?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
-        body:'--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--'})).json();cloud.fid=d.id}
-    try{localStorage.setItem(K+'.fid',cloud.fid)}catch(e){}sy('Salvo no Drive '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));$('#ac-sy').onclick=null}
-  catch(e){cloud.dirty=true;if(e.auth){sy('Sessão expirada · clique para reconectar',1);$('#ac-sy').onclick=reconnect}else{sy('Falha ao salvar no Drive · clique para tentar de novo',1);$('#ac-sy').onclick=()=>push()}}
-  finally{cloud.busy=false;if(cloud.dirty&&cloud.tok&&!$('#ac-sy').classList.contains('er'))push()}}
-async function reconnect(){try{await getTok('');await push()}catch(e){sy('Não foi possível reconectar',1)}}
-async function pull(){
-  cloud.fid=await findFile();if(!cloud.fid){await push();return false}
-  const rm=await(await api(DV+'/'+cloud.fid+'?alt=media')).json();
-  const linked=localStorage.getItem(K+'.fid')===cloud.fid;
-  if(rm&&Array.isArray(rm.qs)&&(!linked||(rm.upd||0)>(st.upd||0))){try{localStorage.setItem(K+'.bak',localStorage.getItem(K)||'');localStorage.setItem(K,JSON.stringify(rm));localStorage.setItem(K+'.fid',cloud.fid)}catch(e){}return true}
-  if((st.upd||0)>(rm.upd||0))await push();else sy('Sincronizado com o Drive');return false}
-async function who(){try{const d=await(await api('https://www.googleapis.com/oauth2/v3/userinfo')).json();cloud.email=d.email||''}catch(e){if(e.auth)throw e}}
-async function enter(){
-  $('#gate').hidden=true;$('#acct').hidden=false;sy('Abrindo o banco no Drive…');
-  await who();$('#ac-em').textContent=cloud.email;
-  if(await pull()){location.reload();return}
-  window.__cloudQ=()=>{clearTimeout(cloud.t);sy('Alterações não salvas…');cloud.t=setTimeout(push,1500)}}
-function gate(m){$('#gate').hidden=false;$('#acct').hidden=true;$('#g-msg').textContent=m||''}
+/* ---------- banco em arquivo (.json) — ex.: dentro da pasta do Google Drive para computador ---------- */
+const FS=!!window.showOpenFilePicker,LMK=K+'.lm',SUK=K+'.su';
+function mk(lm,u){fb.lm=lm;fb.upd=u||0;try{localStorage.setItem(LMK,String(lm));localStorage.setItem(SUK,String(fb.upd))}catch(e){}}
+const fb={h:null,lm:0,upd:0,busy:false,t:0,pend:false,state:''};
+function sy(m,er){fb.state=m;const e=$('#ac-sy');e.textContent=m;e.className=er?'er':''}
+function idb(mode,fn){return new Promise((ok,no)=>{const r=indexedDB.open('elaborador-provas',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+  r.onsuccess=()=>{const tx=r.result.transaction('kv',mode),q=fn(tx.objectStore('kv'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)};r.onerror=()=>no(r.error)})}
+const hGet=()=>idb('readonly',s=>s.get('banco')).catch(()=>null),hSet=h=>idb('readwrite',s=>h?s.put(h,'banco'):s.delete('banco')).catch(()=>{});
+function fix(){st.saved=st.saved||[];st.results=st.results||[];st.keys=st.keys||{};if(st.prova.o.card===true)st.prova.o.card='qr';else if(st.prova.o.card===false||st.prova.o.card===undefined)st.prova.o.card='none'}
+function adopt(d){try{localStorage.setItem(K+'.bak',localStorage.getItem(K)||'')}catch(e){}st=d;fix();lastJ=null;lists();prova();bank();route();lastJ=body();try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
+async function readF(){const f=await fb.h.getFile(),t=await f.text();let d=null;if(t.trim())try{d=JSON.parse(t)}catch(e){throw new Error('O arquivo não é um banco válido (JSON com erro).')}
+  if(d&&Array.isArray(d))d={qs:d};if(d&&!Array.isArray(d.qs))throw new Error('O arquivo não contém um banco de questões.');return{d,lm:f.lastModified}}
+async function writeF(){const w=await fb.h.createWritable();await w.write(JSON.stringify(st));await w.close();const f=await fb.h.getFile();mk(f.lastModified,st.upd)}
+function stamp2(){return new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+async function push(){if(!fb.h)return;if(fb.busy){fb.pend=true;return}fb.busy=true;fb.pend=false;sy('Salvando…');
+  try{const f=await fb.h.getFile();
+    if(fb.lm&&f.lastModified!==fb.lm){const {d}=await readF();if(d&&(d.upd||0)!==fb.upd){fb.busy=false;return conflict(d)}}
+    await writeF();sy('Salvo · '+stamp2())}
+  catch(e){fb.pend=true;sy(e.name==='NotAllowedError'?'Sem permissão para gravar · clique para liberar':'Falha ao gravar · clique para tentar de novo',1);$('#ac-sy').onclick=relink}
+  finally{fb.busy=false;if(fb.pend&&!$('#ac-sy').classList.contains('er'))push()}}
+function conflict(d){sy('O arquivo mudou em outro computador',1);
+  modal('O banco foi alterado em outro computador','<p>O arquivo <b>'+esc(fb.h.name)+'</b> recebeu alterações de outro computador (via Google Drive) depois que este navegador o leu, e este navegador também tem alterações não gravadas.</p><p>Arquivo: '+d.qs.length+' questões, alterado em '+new Date(d.upd||0).toLocaleString('pt-BR')+'.<br>Este navegador: '+st.qs.length+' questões, alterado em '+new Date(st.upd||0).toLocaleString('pt-BR')+'.</p><p>A versão descartada fica guardada como backup neste navegador.</p>',
+    [['Usar a versão do arquivo',async()=>{closeMod();adopt(d);mk((await fb.h.getFile()).lastModified,d.upd);sy('Atualizado a partir do arquivo · '+stamp2())}],
+     ['Gravar a deste computador',async()=>{closeMod();try{localStorage.setItem(K+'.bak2',JSON.stringify(d))}catch(e){}fb.lm=0;await writeF();sy('Salvo · '+stamp2())}]])}
+function closeMod(){$('#mod').classList.remove('on')}
+async function link(h,mode){fb.h=h;await hSet(h);$('#fsb').hidden=true;$('#acct').hidden=false;$('#ac-em').textContent=h.name;$('#ac-sy').onclick=null;
+  if(mode==='new'){await writeF();sy('Banco criado · '+stamp2());return}
+  const {d,lm}=await readF();fb.lm=lm;
+  if(!d){await writeF();sy('Salvo em '+h.name+' · '+stamp2());return}
+  const known=+localStorage.getItem(LMK)||0,su=+localStorage.getItem(SUK)||0;
+  const take=()=>{adopt(d);mk(lm,d.upd);sy('Aberto · '+d.qs.length+' questões · '+stamp2())};
+  if(mode==='open'||!known){take();toast('Banco aberto: '+d.qs.length+' questões');return}
+  const fileCh=lm!==known&&(d.upd||0)!==su,locCh=(st.upd||0)!==su;
+  if(fileCh&&locCh){fb.upd=su;conflict(d)}else if(fileCh)take();else if(locCh){fb.upd=d.upd||0;await push()}else{mk(lm,d.upd);sy('Sincronizado · '+stamp2())}}
+const PO={types:[{description:'Banco de provas',accept:{'application/json':['.json']}}],id:'banco-provas'};
+async function openBank(){try{const [h]=await showOpenFilePicker(PO);await link(h,'open')}catch(e){if(e.name!=='AbortError')toast(e.message)}}
+async function newBank(){try{const h=await showSaveFilePicker({...PO,suggestedName:'banco-provas-quimica.json'});await link(h,'new');toast('Banco criado com '+st.qs.length+' questões')}catch(e){if(e.name!=='AbortError')toast(e.message)}}
+async function relink(){const h=fb.h||await hGet();if(!h)return openBank();try{if(await h.requestPermission({mode:'readwrite'})==='granted')await link(h,'re');else sy('Permissão negada',1)}catch(e){sy(e.message,1)}}
+async function check(){if(!fb.h||fb.busy||$('#mod').classList.contains('on'))return;
+  try{const f=await fb.h.getFile();if(f.lastModified===fb.lm)return;const {d}=await readF();
+    if(!d||(d.upd||0)===fb.upd){mk(f.lastModified,fb.upd);return}
+    if((st.upd||0)===fb.upd&&!fb.t){adopt(d);mk(f.lastModified,d.upd);sy('Atualizado a partir do arquivo · '+stamp2());toast('Banco atualizado com as alterações de outro computador')}
+    else conflict(d)}catch(e){}}
+window.__cloudQ=()=>{if(!fb.h)return;clearTimeout(fb.t);sy('Alterações não gravadas…');fb.t=setTimeout(()=>{fb.t=0;push()},1000)};
 async function boot(){
-  if(!CLIENT_ID)return;
-  gate();const b=$('#g-in');
-  try{const t=JSON.parse(sessionStorage.getItem(TK)||'null');if(t&&t.e>Date.now()){cloud.tok=t.t;cloud.exp=t.e;try{await enter();return}catch(e){gate()}}}catch(e){}
-  try{await gsi()}catch(e){gate('Não foi possível carregar o login do Google. Verifique a conexão e recarregue a página.');b.disabled=true;return}
-  b.onclick=async()=>{b.disabled=true;$('#g-msg').textContent='Aguardando a janela do Google…';
-    try{await getTok('select_account');await enter()}catch(e){gate(e.message==='access_denied'?'Acesso negado. Somente a conta autorizada pode entrar.':/popup/.test(e.message)?'A janela de login foi fechada ou bloqueada. Permita pop-ups para este site e tente de novo.':'Não foi possível entrar: '+e.message)}
-    b.disabled=false}}
-$('#ac-out').onclick=()=>{if(cloud.busy||cloud.dirty||/não salvas/.test(cloud.state)){toast('Aguarde salvar no Drive antes de sair');if(!cloud.busy)push();return}
-  if(cloud.tok&&window.google&&google.accounts)google.accounts.oauth2.revoke(cloud.tok,()=>{});
-  cloud.tok=null;window.__cloudQ=null;try{sessionStorage.removeItem(TK);localStorage.removeItem(K);localStorage.removeItem(K+'.fid')}catch(e){}location.reload()};
-addEventListener('beforeunload',e=>{if(window.__cloudQ&&(cloud.busy||cloud.dirty||/não salvas/.test(cloud.state))){e.preventDefault();e.returnValue=''}});
+  $('#fsb-o').onclick=openBank;$('#fsb-n').onclick=newBank;$('#ac-tr').onclick=()=>modal('Banco de questões','<p>Arquivo atual: <b>'+esc(fb.h?fb.h.name:'nenhum')+'</b>.</p><p>Abra outro arquivo de banco ou crie um novo com o conteúdo atual.</p>',[['Abrir banco',()=>{closeMod();openBank()}],['Criar banco novo',()=>{closeMod();newBank()}],['Fechar',closeMod]]);
+  $('#fsb-d').onclick=()=>dl('banco-provas-quimica.json',JSON.stringify(st),'application/json');
+  if(!FS){$('#fsb').hidden=false;$('#fsb').classList.add('nofs');return}
+  addEventListener('focus',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});setInterval(check,20000);
+  const h=await hGet();
+  if(!h){$('#fsb').hidden=false;return}
+  fb.h=h;$('#acct').hidden=false;$('#ac-em').textContent=h.name;
+  let p='prompt';try{p=await h.queryPermission({mode:'readwrite'})}catch(e){}
+  if(p==='granted'){try{await link(h,'re')}catch(e){sy(e.message,1)}}
+  else{sy('Clique para reabrir o banco',1);$('#ac-sy').onclick=relink}}
+addEventListener('beforeunload',e=>{if(fb.h&&(fb.busy||fb.t||fb.pend)){e.preventDefault();e.returnValue=''}});
 boot();
 if(!window.renderMathInElement)addEventListener('load',()=>{sheet();bank()});
 }

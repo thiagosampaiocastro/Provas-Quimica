@@ -20,13 +20,11 @@ Abra `index.html` no navegador ou publique pelo GitHub Pages (Settings → Pages
 - Química: `$\ce{N2O4 <=> 2 NO2}$`, unidades: `$\pu{kJ mol-1}$` (mhchem)
 - Variáveis em questões numéricas: `[[m]]` no enunciado; `m = 2.0 .. 20.0 passo 0.5`; fórmula `m/16.04*44.01`
 
-## Login com Google e banco no Google Drive
+## Banco em arquivo (Google Drive para computador)
 
-Com `CLIENT_ID` preenchido em `index.html`, o site abre numa tela de entrada e só mostra o editor depois do login com Google. Os dados (`st`) ficam no arquivo `elaborador-provas.json` do Drive da conta que entrou (escopo `drive.file`: o site vê apenas os arquivos que ele mesmo criou). O `localStorage` funciona como cache; cada alteração é enviada ao Drive cerca de 1,5 s depois.
+No Chrome ou Edge do computador, o banco (questões, provas, gabaritos das versões e resultados) pode ser gravado num arquivo `.json` escolhido pelo usuário, de preferência dentro da pasta do Google Drive para computador; o próprio Drive sincroniza o arquivo entre máquinas. Usa a File System Access API; nenhum login nem chave no código.
 
-- Ao entrar num navegador que ainda não foi vinculado ao arquivo do Drive, a cópia do Drive prevalece; a cópia local anterior fica em `elaborador-provas.v1.bak`.
-- Num navegador já vinculado, prevalece a cópia mais recente (`st.upd`).
-- "Sair" revoga o token e apaga a cópia local deste navegador.
-- Quem pode entrar é controlado no Google Cloud: tela de consentimento "Em teste", com a lista de usuários de teste.
-
-Com `CLIENT_ID` vazio, o site funciona em modo local, sem login.
+- "Criar banco novo" grava o conteúdo atual do navegador num arquivo novo; "Abrir banco" carrega um arquivo existente (o arquivo prevalece; a cópia local anterior fica em `elaborador-provas.v1.bak`).
+- Cada alteração é gravada no arquivo cerca de 1 s depois. O navegador lembra o arquivo (IndexedDB) e, ao reabrir o site, pede permissão com um clique.
+- Antes de gravar, e ao voltar à aba, o site verifica se o arquivo mudou em disco (outro computador sincronizado pelo Drive). Sem alterações locais pendentes, adota a versão do arquivo; com alterações dos dois lados, pergunta qual manter.
+- O `localStorage` continua como cache. Em navegadores sem a API (Firefox, Safari, celular), o site oferece "Baixar banco (.json)" e o retorno por Importar.
