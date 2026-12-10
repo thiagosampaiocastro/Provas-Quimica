@@ -128,8 +128,11 @@ label{display:block;font-size:14px;font-weight:700;color:var(--mut);margin:14px 
 .pk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:10px;border:1px solid var(--ln);border-radius:12px;margin-bottom:8px;cursor:pointer;color:var(--ink);font-weight:400;font-size:15px}
 .pk input{width:22px;height:22px;margin-top:2px;accent-color:var(--gr)}.pk .meta{margin-bottom:6px}.pk .tx{display:block;font-family:'Source Serif 4',Georgia,serif;max-height:6em;overflow:hidden}
 .q .box{border:1px solid #999;min-height:2.2em;margin-top:.4em;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;color:#555}
-.q img{max-width:100%;max-height:420px;display:block;margin:.4em auto}
-.qs.c2 .q img{max-height:300px}
+.q img{max-width:100%;max-height:320px;display:block;margin:.4em auto;object-fit:contain}
+.qs.c2 .q img{max-height:230px}
+.q .en{text-align:justify}
+.q .en p{margin:0 0 .3em}.q .url{word-break:break-all;hyphens:none}.q .en ul{margin:.2em 0 .3em}
+.q ol li{text-align:left}
 .card-r{border:1.5px solid #111;margin-top:8px;padding:6px 10px;font-family:Archivo,sans-serif;break-inside:avoid}
 .card-r h3{display:flex;justify-content:space-between;align-items:center}.card-r h3 em{font-style:normal;border:2px solid #111;padding:0 10px;font-size:1.3em}
 .omrw{margin-top:8px;break-inside:avoid}.omrw svg{display:block;width:100%;height:auto}.omrw p{font:10px Archivo,sans-serif;color:#555;margin:3px 0 0}
@@ -534,8 +537,8 @@ function build(L0){
   let items=p.items.map(it=>({it,q:st.qs.find(q=>q.id===it.id)})).filter(x=>x.q);
   if(o.shq)items=shuf(items,r);
   return items.map(({it,q},i)=>{
-    const z={q,n:i+1,pts:+it.pts||0,enun:q.enun,fmt:q.tipo==='me'?(it.fmt||'obj'):''};
-    if(q.tipo==='me'){const idx=q.alts.map((_,k)=>k);const ord=o.sha?shuf(idx,r):idx;z.alts=ord.map(k=>q.alts[k]);z.ans=L[z.alts.findIndex(a=>a.ok)]||'—'}
+    const z={q,n:i+1,qo:p.items.indexOf(it)+1,pts:+it.pts||0,enun:q.enun,fmt:q.tipo==='me'?(it.fmt||'obj'):''};
+    if(q.tipo==='me'){const idx=q.alts.map((_,k)=>k);const ord=o.sha?shuf(idx,r):idx;z.ord=ord;z.alts=ord.map(k=>q.alts[k]);z.ans=L[z.alts.findIndex(a=>a.ok)]||'—'}
     if(q.tipo==='vf'){z.vf=o.sha?shuf(q.vf,r):q.vf;z.ans=z.vf.map(x=>x.v?'V':'F').join(' ')}
     if(q.tipo==='num'){const{vars}=parseVars(q.vars);const v=draw(vars,r);z.enun=subst(q.enun,v);
       try{const y=evalF(q.form,v);z.ans=fmt(y)+(q.un?' '+q.un:'')+' (± '+(q.tol||0)+'%)';z.ansT=fmtTex(y)+(q.un?' '+q.un:'')+' ($\\pm$ '+(q.tol||0)+'\\%)'}catch(e){z.ans='erro: '+e.message;z.ansT=z.ans}
@@ -557,7 +560,7 @@ function qHTML(z,an){const q=z.q;let b='';
   if(q.tipo==='vf')b=`<ol>${z.vf.map(x=>`<li><b>(${an?`<span class="ck">${x.v?'V':'F'}</span>`:'&nbsp;&nbsp;&nbsp;'})</b> ${tx(x.t)}</li>`).join('')}</ol>`;
   if(q.tipo==='num')b=an?`<div class="box ans">Resposta: ${esc(z.ans)}</div>`:`<div class="box">Resposta: ________________ ${esc(q.un||'')}</div>`;
   if(q.tipo==='disc')b=an?`<div class="box ans" style="display:block;padding:6px 10px"><b>Resposta esperada:</b> ${tx(q.resp||'—')}</div>`:'<div class="ln"></div>'.repeat(Math.max(1,+q.linhas||5));
-  return`<div class="q"><div class="h">Questão ${z.n} <span>(${fmtPts(z.pts)})</span></div>${tx(z.enun)}${q.img?`<img src="${esc(q.img)}" alt="Figura da questão ${z.n}">`:''}${b}</div>`}
+  return`<div class="q"><div class="h">Questão ${z.n} <span>(${fmtPts(z.pts)})</span></div><div class="en"><p>${tx(z.enun).replace(/(https?:\/\/[^\s<]+)/g,'<span class="url">$1</span>').split('<br>').join('</p><p>')}</p></div>${q.img?`<img src="${esc(q.img)}" alt="Figura da questão ${z.n}">`:''}${b}</div>`}
 function cardHTML(zs,v){const obj=zs.filter(z=>(z.q.tipo==='me'&&z.fmt!=='disc')||z.q.tipo==='vf');if(!obj.length)return'';
   return`<div class="card-r"><h3><span>Cartão-resposta</span>${v?`<em>Versão ${v}</em>`:''}</h3><div class="g">${obj.map(z=>z.q.tipo==='me'?`<div><b>${z.n}</b>${z.alts.map((_,k)=>`<span class="o">${L[k]}</span>`).join('')}</div>`:`<div><b>${z.n}</b>${z.vf.map((_,k)=>`<span style="font-size:.8em">${k+1}</span><span class="o">V</span><span class="o">F</span>`).join('')}</div>`).join('')}</div></div>`}
 function gabHTML(vs){const h=st.prova.h;
@@ -942,8 +945,8 @@ function commit(){const m={disc:$('#r-disc').value.trim(),per:$('#r-per').value.
 /* ---------- folha de respostas com QR (OMR) ---------- */
 st.secret=st.secret||Array.from({length:16},()=>'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*32)]).join('');
 st.results=st.results||[];
-function omrRows(zs){const rows=[];for(const z of zs){if(z.q.tipo==='me'&&z.fmt!=='disc')rows.push({q:z.n,lab:String(z.n),opts:z.alts.length,ans:z.alts.findIndex(a=>a.ok),pts:z.pts,L:L.slice(0,z.alts.length)});
-  if(z.q.tipo==='vf')z.vf.forEach((x,k)=>rows.push({q:z.n,lab:z.n+'.'+(k+1),opts:2,ans:x.v?0:1,pts:z.pts/z.vf.length,L:'VF'}))}return rows}
+function omrRows(zs){const rows=[];for(const z of zs){if(z.q.tipo==='me'&&z.fmt!=='disc')rows.push({q:z.n,lab:String(z.n),opts:z.alts.length,ans:z.alts.findIndex(a=>a.ok),pts:z.pts,L:L.slice(0,z.alts.length),qid:z.q.id,qo:z.qo,perm:z.ord});
+  if(z.q.tipo==='vf')z.vf.forEach((x,k)=>rows.push({q:z.n,lab:z.n+'.'+(k+1),opts:2,ans:x.v?0:1,pts:z.pts/z.vf.length,L:'VF',qid:z.q.id,qo:z.qo,vi:z.q.vf.indexOf(x)}))}return rows}
 const rowsHash=rows=>{const f=hash(JSON.stringify(rows.map(r=>[r.lab,r.opts,r.ans,r.pts])));return(f()>>>0).toString(36).slice(0,6)};
 function payload(pid,v,rows){return'EP1|'+pid+'|'+v+'|'+rowsHash(rows)}
 /* cartão v1 (até dez/2026): folha própria, QR 230 no topo */
@@ -978,7 +981,7 @@ function omrSVG(pid,v,rows,h,tot){const lay=omrLayoutV3(rows),pl=payload(pid,v,r
   g+=lay.bub.map(b=>`<circle cx="${b.x}" cy="${b.y}" r="${lay.R}" fill="none" stroke="#222" stroke-width="1.6"/>`+txt(b.x,b.y+5,12,rows[b.i].L[b.k],'700','middle','#9a9a9a')).join('');
   return`<svg class="omr" viewBox="0 0 ${lay.W} ${lay.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Folha de respostas${v?' da versão '+v:''}"><rect width="${lay.W}" height="${lay.H}" fill="#fff"/>${g}</svg>`}
 function omrBlock(v,zs,multi){const p=st.prova;p.pid=p.pid||uid();const rows=omrRows(zs);if(!rows.length)return'';
-  const k=st.keys=st.keys||{},ent=k[p.pid]=k[p.pid]||{v:{}},hh=rowsHash(rows);ent.nome=p.h.tit||'Avaliação';ent.turma=p.h.turma||'';ent.at=today();ent.v[v+'.'+hh]=rows.map(({q,lab,opts,ans,pts,L})=>({q,lab,opts,ans,pts,L}));ent.layout='v3';ent.qr=true;
+  const k=st.keys=st.keys||{},ent=k[p.pid]=k[p.pid]||{v:{}},hh=rowsHash(rows);ent.nome=p.h.tit||'Avaliação';ent.turma=p.h.turma||'';ent.at=today();ent.v[v+'.'+hh]=rows.map(({q,lab,opts,ans,pts,L,qid,qo,perm,vi})=>({q,lab,opts,ans,pts,L,qid,qo,...(perm?{perm}:{}),...(vi!=null?{vi}:{})}));ent.layout='v3';ent.qr=true;
   return`<div class="omrw">${omrSVG(p.pid,multi?v:'',rows,p.h,0)}<p>Cartão-resposta: escreva o seu nome na linha do cartão e preencha uma bolha por questão, inteira, com caneta azul ou preta. Não risque os quadrados pretos nem o QR code.</p></div>`}
 
 /* ---------- leitura da folha ---------- */
