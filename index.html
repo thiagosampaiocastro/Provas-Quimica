@@ -212,7 +212,7 @@ a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(
 @media print{
   @page{size:A4;margin:14mm}
   body{background:#fff}
-  .bar,.fsb,.noprint,.ph,.mod,.toast,.dtop,#v-questoes,#v-exemplos,#v-provas,#v-corrigir{display:none!important}
+  .bar,.fsb,.noprint,.ph,.mod,.toast,.dtop,#v-questoes,#v-provas,#v-corrigir{display:none!important}
   main{padding:0;max-width:none}
   #v-prova.on,.grid2{display:block}
   .paper{box-shadow:none;padding:0;max-width:none}
@@ -224,8 +224,7 @@ a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(
 <header class="bar"><div>
   <a class="logo" href="#questoes"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--gr)"/><path d="M13 8h6M14 8v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V8" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M11 21h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><span>Elaborador de provas</span></a>
   <nav class="tabs" aria-label="Seções">
-    <a href="#questoes" id="t-questoes">Minhas questões</a>
-    <a href="#exemplos" id="t-exemplos">Banco de questões</a>
+    <a href="#questoes" id="t-questoes">Banco de questões</a>
     <a href="#prova" id="t-prova">Montar prova</a>
     <a href="#provas" id="t-provas">Minhas provas</a>
     <a href="#corrigir" id="t-corrigir">Corrigir</a>
@@ -242,8 +241,8 @@ a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(
 </div></div>
 <main>
 <section class="view" id="v-questoes">
-  <div class="ph"><h2>Minhas questões</h2>
-    <div class="acts"><button class="btn" id="imp">Importar</button><button class="btn pri" id="nq">Nova questão</button></div></div>
+  <div class="ph"><h2>Banco de questões</h2>
+    <div class="acts"><button class="btn" id="ex-all" title="Acrescenta 9 questões-modelo de várias áreas da Química">Adicionar exemplos</button><button class="btn" id="imp">Importar</button><button class="btn pri" id="nq">Nova questão</button></div></div>
   <div class="filt">
     <input id="f-q" type="search" placeholder="Procurar nas questões" aria-label="Procurar nas questões">
     <select id="f-disc" aria-label="Área"></select>
@@ -255,12 +254,6 @@ a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(
   <label class="chk" style="margin:-6px 0 6px"><input type="checkbox" id="f-w"> Mostrar só as questões marcadas para revisão</label>
   <div class="cntw"><p class="cnt" id="cnt"></p><button class="btn sm red" id="bulk" hidden>Excluir as filtradas</button></div>
   <div id="list"></div>
-</section>
-
-<section class="view" id="v-exemplos">
-  <div class="ph"><div><h2>Banco de questões</h2><p>Questões prontas de várias áreas da Química para copiar, adaptar e usar como modelo de notação.</p></div>
-    <div class="acts"><button class="btn pri" id="ex-all">Copiar todas para Minhas questões</button></div></div>
-  <div id="exl"></div>
 </section>
 
 <section class="view" id="v-prova">
@@ -290,7 +283,7 @@ a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(
     </div>
     <div class="pnl">
       <h2><span><span class="stp">2</span> Questões</span> <span id="selc"></span></h2>
-      <p class="hint" style="margin:0 0 4px">Use “Pôr na prova” em Minhas questões ou sorteie abaixo.</p>
+      <p class="hint" style="margin:0 0 4px">Use “Pôr na prova” em Banco de questões ou sorteie abaixo.</p>
       <ul class="sel" id="sel"></ul>
       <div class="tot"><span>Soma dos valores</span><span id="tot"></span></div>
       <div class="btns"><button class="btn sm" id="dist">Dividir o valor total igualmente</button><button class="btn sm pri" id="pick">Escolher questões</button></div>
@@ -587,7 +580,7 @@ function prova(){const p=st.prova;
   $$('[data-h]').forEach(e=>e.value=p.h[e.dataset.h]??(e.dataset.h==='vt'?10:''));
   $$('[data-o]').forEach(e=>e.type==='checkbox'?e.checked=!!p.o[e.dataset.o]:e.value=p.o[e.dataset.o]??'');
   selList();sheet()}
-function refresh(){save();lists();selList();sheet();bank();if($('#v-exemplos').classList.contains('on'))exemplos();if($('#v-provas').classList.contains('on'))saved()}
+function refresh(){save();lists();selList();sheet();bank();if($('#v-provas').classList.contains('on'))saved()}
 
 $$('[data-h]').forEach(e=>e.addEventListener('input',()=>{st.prova.h[e.dataset.h]=e.value;save();sheet()}));
 $$('[data-o]').forEach(e=>e.addEventListener(e.type==='checkbox'||e.tagName==='SELECT'?'change':'input',()=>{st.prova.o[e.dataset.o]=e.type==='checkbox'?e.checked:e.value;save();sheet()}));
@@ -758,7 +751,7 @@ $('#e-save').onclick=()=>{const d=draft;if(!d.enun.trim())return toast('Escreva 
   const i=st.qs.findIndex(x=>x.id===q.id);if(i>=0)st.qs[i]=q;else st.qs.unshift(q);
   closeEd();refresh();toast(i>=0?'Questão atualizada':'Questão salva')};
 
-/* ---------- minhas questões ---------- */
+/* ---------- banco de questões ---------- */
 let confirmDel=null;
 function altsHTML(q){if(q.tipo==='me')return`<div class="alts">${q.alts.map((a,k)=>`<span><b class="${a.ok?'c':''}">${L[k]}</b>${tx(a.t)}</span>`).join('')}</div>`;
   if(q.tipo==='vf')return`<div class="alts col">${q.vf.map(x=>`<span><b class="c">${x.v?'V':'F'}</b>${tx(x.t)}</span>`).join('')}</div>`;
@@ -788,12 +781,8 @@ $('#bulk').onclick=()=>{const qs=bank.qs||[];if(!qs.length)return;const inP=qs.f
     [['Excluir '+qs.length+' questões',()=>{const del=new Set(qs.map(q=>q.id));st.qs=st.qs.filter(q=>!del.has(q.id));st.prova.items=st.prova.items.filter(x=>!del.has(x.id));close();refresh();toast(del.size+' questões excluídas')}],['Cancelar',close]])};
 $('#imp').onclick=()=>importer();
 
-/* ---------- banco de exemplos ---------- */
-function exemplos(){const ids=new Set(st.qs.map(q=>q.id)),el=$('#exl');
-  el.innerHTML=sampleQs().map(q=>qCard(q,ids.has(q.id)?`<button class="btn sm" disabled>Já está em Minhas questões</button><button class="btn sm pri" data-x="put">Pôr na prova</button>`:`<button class="btn sm pri" data-x="put">Pôr na prova</button><button class="btn sm" data-x="cp">Copiar para minhas questões</button>`)).join('');math(el)}
-$('#exl').addEventListener('click',e=>{const b=e.target.closest('button[data-x]');if(!b)return;const id=b.closest('[data-id]').dataset.id,q=sampleQs().find(x=>x.id===id);
-  if(!st.qs.some(x=>x.id===id))st.qs.push(q);if(b.dataset.x==='put'&&!st.prova.items.some(x=>x.id===id))st.prova.items.push({id,pts:q.pts});refresh();toast(b.dataset.x==='put'?'Questão posta na prova':'Copiada para Minhas questões')});
-$('#ex-all').onclick=()=>{const ids=new Set(st.qs.map(q=>q.id)),add=sampleQs().filter(q=>!ids.has(q.id));st.qs.push(...add);refresh();toast(add.length?add.length+' exemplos copiados':'Todos os exemplos já estão em Minhas questões')};
+/* ---------- exemplos ---------- */
+$('#ex-all').onclick=()=>{const ids=new Set(st.qs.map(q=>q.id)),add=sampleQs().filter(q=>!ids.has(q.id));st.qs.push(...add);refresh();toast(add.length?add.length+' exemplos adicionados ao banco':'Todos os exemplos já estão no banco')};
 
 /* ---------- minhas provas ---------- */
 st.saved=st.saved||[];
@@ -936,7 +925,7 @@ async function run(files){if(!files.length)return;const log=$('#log');pend=[];ru
 function pasteBox(){modal('Colar texto de prova',`<textarea id="imp-x" style="min-height:240px;font-family:ui-monospace,monospace;font-size:14px" placeholder="1) Qual método é variacional?&#10;a) MP2&#10;*b) CISD&#10;c) CCSD(T)&#10;&#10;2) Julgue os itens.&#10;(V) A base 6-31G* contém funções de polarização.&#10;(F) DFT é exata com qualquer funcional.&#10;&#10;Gabarito: 1-B"></textarea>`,
   [['Revisar questões',()=>{runLog=[];pend=parseText($('#imp-x').value,'Texto colado').map(q=>(q._flags=flags(q),q));if(!pend.length)return toast('Nenhuma questão reconhecida');review()}],['Voltar',importer]])}
 function review(){const nw=pend.filter(q=>q._flags.length).length,fixable=pend.filter(q=>/CI/.test(q._flags.join(''))).length;
-  modal('Revisar antes de importar',`<p style="margin:0 0 10px"><b>${pend.length} questões</b> encontradas${nw?`, <b class="wtx">${nw} com alerta</b>`:''}. ${runLog.length?`</p><ul class="log">${runLog.map(([t,c])=>`<li class="${c}">${esc(t)}</li>`).join('')}</ul><p style="margin:10px 0">`:''}Desmarque o que não quiser e corrija o texto aqui mesmo; as marcadas com alerta continuam sinalizadas em Minhas questões até você editá-las.</p>
+  modal('Revisar antes de importar',`<p style="margin:0 0 10px"><b>${pend.length} questões</b> encontradas${nw?`, <b class="wtx">${nw} com alerta</b>`:''}. ${runLog.length?`</p><ul class="log">${runLog.map(([t,c])=>`<li class="${c}">${esc(t)}</li>`).join('')}</ul><p style="margin:10px 0">`:''}Desmarque o que não quiser e corrija o texto aqui mesmo; as marcadas com alerta continuam sinalizadas em Banco de questões até você editá-las.</p>
   <div class="row"><div><label for="r-disc">Área</label><input id="r-disc" list="dl-disc" value="${esc(lastMeta.disc||'')}"></div><div><label for="r-per">Período</label><input id="r-per" list="dl-per" value="${esc(lastMeta.per||'')}"></div><div><label for="r-top">Conteúdo</label><input id="r-top" list="dl-top" value="${esc(lastMeta.top||'')}"></div><div><label for="r-niv">Nível</label><select id="r-niv"><option value="f">Fácil</option><option value="m" selected>Médio</option><option value="d">Difícil</option></select></div></div>
   <div class="btns">${fixable?`<button class="btn sm" id="r-fix">Trocar “CI” por “Cl” nas ${fixable} questões</button>`:''}<label class="chk" style="margin:0"><input type="checkbox" id="r-w"> Mostrar só as com alerta</label><label class="chk" style="margin:0"><input type="checkbox" id="r-all" checked> Selecionar todas</label></div>
   <div id="rv"></div>`,[['Importar selecionadas',commit],['Voltar',importer]]);
@@ -1078,10 +1067,10 @@ $('#camx').onclick=()=>{clearInterval(loop);stream?.getTracks().forEach(t=>t.sto
 window.__provas={omrSVG,scanFrom,omrLayout,omrRows,build,payload,rowsHash,get st(){return st},get fb(){return fb}};
 
 /* ---------- rotas ---------- */
-const VIEWS=['questoes','exemplos','prova','provas','corrigir'];
-function route(){let v=location.hash.slice(1);if(v==='banco')v='questoes';if(!VIEWS.includes(v))v='questoes';
+const VIEWS=['questoes','prova','provas','corrigir'];
+function route(){let v=location.hash.slice(1);if(v==='banco'||v==='exemplos')v='questoes';if(!VIEWS.includes(v))v='questoes';
   $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.id==='t-'+v));
-  if(v==='exemplos')exemplos();if(v==='provas')saved();if(v==='prova')sheet();if(v==='corrigir')results()}
+  if(v==='provas')saved();if(v==='prova')sheet();if(v==='corrigir')results()}
 addEventListener('hashchange',route);
 lists();prova();bank();route();draft=blank();lastJ=body();
 
