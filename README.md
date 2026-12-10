@@ -2,6 +2,13 @@
 
 Site estático para elaborar provas de Química: banco de questões com LaTeX e notação química (mhchem), questões de múltipla escolha, V ou F, discursivas e numéricas parametrizadas, versões embaralhadas com semente reprodutível, cartão-resposta, gabarito e exportação para PDF (impressão do navegador), LaTeX (.tex) e JSON.
 
+## Funcionalidades
+- **Minhas questões**: banco com busca e filtros (área, período, conteúdo, nível, tipo); editor em janela com barra de formatação, atalhos de notação química e pré-visualização.
+- **Importação em lote**: várias provas em Word (.docx), PDF ou texto de uma vez. Reconhece numeração, alternativas (a), (A), padrão ENEM), gabarito ao final e itens V/F. Etapa de revisão antes de salvar, com alertas para erros típicos de extração (CI → Cl, H,0 → H2O, figura ausente, alternativa correta não definida).
+- **Banco de exemplos**: questões-modelo de várias áreas da Química.
+- **Montar prova**: cabeçalho, sorteio por nível, versões A–D com semente reprodutível, cartão-resposta, gabarito; exporta PDF (impressão), LaTeX e JSON.
+- **Minhas provas**: salvar, reabrir e duplicar provas.
+
 ## Uso
 Abra `index.html` no navegador ou publique pelo GitHub Pages (Settings → Pages → Deploy from branch → `main` / root). Os dados ficam no `localStorage` do navegador; use o backup .json para transferir entre dispositivos.
 

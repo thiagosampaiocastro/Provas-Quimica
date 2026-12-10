@@ -4,74 +4,89 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Elaborador de provas</title>
-<meta name="claude:search" content="Ferramenta para elaborar provas de Química: banco de questões com LaTeX e notação química (mhchem), questões de múltipla escolha, verdadeiro ou falso, discursivas e numéricas parametrizadas. O professor monta a prova, sorteia questões, gera versões embaralhadas com gabarito e cartão-resposta, e exporta para impressão, LaTeX ou JSON. Parece uma folha de prova impressa ao lado de um painel de controle.">
+<meta name="claude:search" content="Ferramenta para elaborar provas de Química: banco de questões com LaTeX e notação química (mhchem), importação em lote de provas em Word e PDF com revisão, questões de múltipla escolha, verdadeiro ou falso, discursivas e numéricas parametrizadas. O professor monta a prova, sorteia questões, gera versões embaralhadas com gabarito e cartão-resposta, e exporta para impressão, LaTeX ou JSON. Parece uma folha de prova impressa ao lado de um painel de controle.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Archivo:wdth,wght@100..125,400..800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <style>
-/* VOICE: sóbrio, acadêmico, preciso; uma ferramenta de trabalho de docente.
-   IDEA: a própria folha de prova impressa, sobre a mesa, ao lado do painel de montagem.
-   PICTURE: a folha A4 ao vivo (cabeçalho, questões, cartão-resposta), renderizada com LaTeX.
-   COLOUR and TYPE: branco, preto, vermelho de correção #e4002b, um cinza; Archivo largo + Source Serif na folha.
-   LAYOUT: barra superior com abas; painel à esquerda, folha à direita; empilha abaixo de 900px. */
-:root{color-scheme:light dark;--bg:light-dark(#f2f2f0,#0e0e0e);--pn:light-dark(#fff,#181818);--ink:light-dark(#111,#eee);--mut:light-dark(#666,#9a9a9a);--ln:light-dark(#d6d6d2,#2e2e2e);--red:#e4002b;--redt:light-dark(#c10024,#ff5a72)}
+/* VOICE: sóbrio e acolhedor; ferramenta de trabalho do docente de Química.
+   IDEA: um caderno de laboratório organizado: abas, fichas de questões e a folha de prova pronta.
+   PICTURE: a lista de fichas de questões e, na montagem, a folha A4 ao vivo com LaTeX e mhchem.
+   COLOUR and TYPE: cinza-esverdeado claro, branco, verde-laboratório #1d7a4c como ação; Figtree + Source Serif na folha.
+   LAYOUT: barra com abas em pílula; título da página com ações à direita; filtros em linha; empilha abaixo de 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#e7edea,#0f1513);--pn:light-dark(#fff,#18201d);--sub:light-dark(#dfe7e3,#222b27);--ink:light-dark(#1b2420,#e6ece9);--mut:light-dark(#5b6762,#98a6a0);--ln:light-dark(#cfd9d4,#2f3a35);--gr:light-dark(#1d7a4c,#3fb57a);--grt:light-dark(#fff,#08140e);--grs:light-dark(#d9efe3,#173526);--red:light-dark(#b3261e,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:0 max(3vw,16px);background:var(--pn);border-bottom:3px solid var(--ink);position:sticky;top:0;z-index:5}
-.bar h1{font-size:22px;font-weight:800;font-stretch:112%;margin:12px 0;letter-spacing:-.01em}
-.bar h1 b{color:var(--red)}
-.tabs{display:flex;gap:4px;flex-wrap:wrap}
-.tabs a{display:flex;align-items:center;min-height:48px;padding:0 14px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:4px solid transparent;margin-bottom:-3px}
-.tabs a[aria-current]{color:var(--ink);border-color:var(--red)}
+.bar{background:light-dark(#eef3f0,#131a17);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5}
+.bar>div{max-width:1280px;margin:0 auto;padding:10px max(3vw,16px);display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;text-decoration:none;color:var(--ink)}
+.logo svg{width:30px;height:30px;flex:none}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;background:var(--sub);padding:4px;border-radius:999px}
+.tabs a{display:flex;align-items:center;min-height:42px;padding:0 18px;border-radius:999px;color:var(--mut);text-decoration:none;font-weight:600;white-space:nowrap}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current]{background:var(--pn);color:var(--ink);box-shadow:0 1px 3px #0002}
 .bar .sp{flex:1}
 .bar small{color:var(--mut);font-size:13px}
-main{max-width:1500px;margin:0 auto;padding:20px max(3vw,16px) 60px}
-.view{display:none}.view.on{display:grid;gap:20px}
-#v-prova.on{grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:start}
-#v-banco.on{grid-template-columns:minmax(0,480px) minmax(0,1fr);align-items:start}
-@media(max-width:900px){#v-prova.on,#v-banco.on{grid-template-columns:minmax(0,1fr)}}
-.pnl{background:var(--pn);border:1px solid var(--ln);padding:18px}
-.pnl+.pnl{margin-top:16px}
-.pnl h2{font-size:18px;font-weight:800;font-stretch:112%;margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.pnl h2 span{font-size:13px;font-weight:500;color:var(--mut);font-stretch:100%}
-label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:10px 0 4px}
-input[type=text],input[type=number],input[type=date],input:not([type]),select,textarea{width:100%;min-height:44px;padding:8px 10px;font-size:16px;background:var(--bg);border:1px solid var(--ln);border-radius:0}
-textarea{min-height:90px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:14px}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:0 10px}
-.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);font-weight:500;min-height:40px;margin:2px 0}
-.chk input{width:20px;height:20px;accent-color:var(--red)}
-.btn{min-height:44px;padding:0 16px;border:2px solid var(--ink);background:transparent;font-weight:700;cursor:pointer}
-.btn.pri{background:var(--ink);color:var(--pn)}
-.btn.red{border-color:var(--red);color:var(--redt)}
-.btn.sm{min-height:36px;padding:0 10px;font-size:14px;border-width:1px}
+main{max-width:1280px;margin:0 auto;padding:24px max(3vw,16px) 64px}
+.view{display:none}.view.on{display:block}
+.ph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 18px}
+.ph h2{font-size:clamp(26px,3vw,32px);line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em}
+.ph p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 20px;border:1px solid var(--ln);background:var(--pn);border-radius:999px;font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--gr);border-color:var(--gr);color:var(--grt)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.red{color:var(--red)}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+input[type=text],input[type=number],input[type=date],input[type=search],input:not([type]),select,textarea{width:100%;min-height:46px;padding:9px 14px;font-size:16px;background:var(--pn);border:1px solid var(--ln);border-radius:10px}
+textarea{min-height:90px;resize:vertical}
+select{cursor:pointer}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--gr) 55%,transparent);outline-offset:2px}
+label{display:block;font-size:14px;font-weight:700;color:var(--mut);margin:14px 0 6px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 12px}
+.chk{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);font-weight:500;min-height:40px;margin:2px 0}
+.chk input{width:20px;height:20px;accent-color:var(--gr)}
 .hint{font-size:13px;color:var(--mut);margin:6px 0 0}
-.alt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:6px}
-.alt input[type=radio]{width:22px;height:22px;accent-color:var(--red)}
-.alt select{width:auto}
-.snip{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.snip button{min-height:34px;padding:0 9px;border:1px solid var(--ln);background:var(--bg);font-size:13px;cursor:pointer}.snip button:hover{border-color:var(--ink)}
-.qprev{border-left:3px solid var(--red);padding:10px 14px;margin-top:14px;background:var(--bg);font-family:'Source Serif 4',Georgia,serif;overflow-x:auto}
-.filt{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:8px;margin-bottom:12px}
-@media(max-width:600px){.filt{grid-template-columns:1fr 1fr}.filt input{grid-column:1/-1}}
-.card{background:var(--pn);border:1px solid var(--ln);padding:14px 16px;margin-bottom:10px}
-.card.in{border-left:4px solid var(--red)}
-.card .tx{font-family:'Source Serif 4',Georgia,serif;font-size:16px;overflow-x:auto;max-height:9em;overflow-y:hidden}
-.meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;font-size:13px;color:var(--mut)}
-.meta i{font-style:normal;border:1px solid var(--ln);padding:1px 8px}
-.meta i.t{border-color:var(--ink);color:var(--ink);font-weight:700}
-.empty{padding:40px 20px;text-align:center;color:var(--mut);border:2px dashed var(--ln)}
-.sel li{display:grid;grid-template-columns:28px minmax(0,1fr) 72px auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}
-.sel{list-style:none;margin:0;padding:0}
-.sel .n{font-weight:800;color:var(--redt)}
+.filt{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(5,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.filt select{font-size:15px;padding-right:6px}
+@media(max-width:1100px){.filt{grid-template-columns:repeat(3,minmax(0,1fr))}.filt input{grid-column:1/-1}}
+@media(max-width:560px){.filt{grid-template-columns:1fr 1fr}}
+.empty{padding:48px 20px;text-align:center;border:2px dashed var(--ln);border-radius:14px;background:var(--pn)}
+.empty h3{margin:0 0 8px;font-size:20px}.empty p{margin:0 0 18px;color:var(--mut)}
+.empty .acts{justify-content:center}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.card.in{box-shadow:inset 4px 0 0 var(--gr)}
+.card .tx{font-family:'Source Serif 4',Georgia,serif;font-size:16px;overflow-x:auto;max-height:9.5em;overflow-y:hidden}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;font-size:13px;color:var(--mut)}
+.meta i{font-style:normal;background:var(--sub);padding:2px 10px;border-radius:999px}
+.meta i.t{background:var(--grs);color:var(--ink);font-weight:700}
+.cnt{color:var(--mut);font-size:14px;margin:-6px 0 12px}
+/* montar prova */
+.grid2{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.pnl{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:18px}
+.pnl+.pnl{margin-top:14px}
+.pnl h2{font-size:17px;font-weight:800;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pnl h2 span{font-size:13px;font-weight:500;color:var(--mut)}
+.sel{list-style:none;margin:8px 0 0;padding:0}
+.sel li{display:grid;grid-template-columns:28px minmax(0,1fr) 76px auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}
+.sel .n{font-weight:800;color:var(--gr)}
 .sel .s{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sel input{min-height:36px;padding:4px 6px;font-size:15px;text-align:right}
-.sel .mv{display:flex}
-.sel .mv button{width:34px;min-height:36px;border:1px solid var(--ln);background:none;cursor:pointer}
-.tot{display:flex;justify-content:space-between;font-weight:700;padding-top:8px}
+.sel input{min-height:36px;padding:4px 8px;font-size:15px;text-align:right}
+.sel .mv{display:flex;gap:2px}
+.sel .mv button{width:34px;min-height:36px;border:1px solid var(--ln);background:var(--pn);border-radius:8px;cursor:pointer}
+.tot{display:flex;justify-content:space-between;font-weight:700;padding-top:10px}
 .desk{display:grid;gap:12px}
+.dtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dtop select{width:auto}
+/* minhas provas */
+.saved{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.saved .card h3{margin:0 0 4px;font-size:18px}
 .dtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .dtop select{width:auto}
 .paper{background:#fff;color:#111;width:100%;max-width:820px;margin:0 auto;padding:clamp(18px,5vw,56px);box-shadow:0 1px 0 #0002,0 12px 30px -12px #0004;font:var(--fs,11pt)/1.45 'Source Serif 4',Georgia,serif;color-scheme:light}
@@ -104,37 +119,115 @@ textarea{min-height:90px;resize:vertical;font-family:ui-monospace,Menlo,monospac
 .gab td,.gab th{border:1px solid #999;padding:4px 8px;text-align:left;vertical-align:top}
 .gab{border-collapse:collapse;width:100%;font-size:.95em}
 .gab th{font-family:Archivo,sans-serif;background:#f0f0f0}
-.mod{position:fixed;inset:0;background:#0008;display:none;place-items:center;z-index:20;padding:16px}
+/* fichas e importação */
+.alts{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:10px;font-family:'Source Serif 4',Georgia,serif}
+.alts.col{flex-direction:column}
+.alts span{display:flex;gap:8px;align-items:baseline}
+.alts b{flex:none;width:22px;height:22px;border:1.5px solid var(--ink);border-radius:50%;display:inline-grid;place-items:center;font:700 11px Figtree,sans-serif}
+.alts b.c{background:var(--ink);color:var(--pn)}
+.thumb{display:block;max-height:140px;max-width:100%;margin-top:8px;border-radius:8px;border:1px solid var(--ln)}
+.meta i.w{background:light-dark(#fde8e6,#3a1a18);color:var(--red);font-weight:600}
+.drop{border:2px dashed var(--ln);border-radius:14px;padding:28px 16px;text-align:center;margin-top:10px}
+.drop.ov{border-color:var(--gr);background:var(--grs)}
+.log{list-style:none;padding:0;margin:12px 0 0;font-size:14px}.log li{padding:4px 0;border-bottom:1px solid var(--ln)}.log li.bad{color:var(--red)}
+.how{margin-top:12px}.how summary{cursor:pointer;font-weight:700;font-size:14px}
+.rvi{border:1px solid var(--ln);border-radius:12px;padding:12px;margin-top:12px}
+.rvi.off{opacity:.5}
+.rvh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}.rvh select{width:auto;min-height:38px}
+.rvi textarea{min-height:110px;margin:8px 0;font-size:15px}
+.fl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.fl span{font-size:13px;padding:2px 10px;border-radius:999px;background:light-dark(#fde8e6,#3a1a18);color:var(--red)}.fl span.ok{background:var(--grs);color:var(--ink)}
+.wtx{color:var(--red)}
+/* modais */
+.mod{position:fixed;inset:0;background:#0d1a1480;display:none;place-items:center;z-index:20;padding:16px}
 .mod.on{display:grid}
-.mod .pnl{width:min(820px,100%);max-height:90vh;overflow:auto}
-.mod pre{background:var(--bg);border:1px solid var(--ln);padding:12px;max-height:50vh;font-size:13px;white-space:pre}
-.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--pn);padding:10px 18px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
+.dlg{background:var(--pn);border-radius:16px;width:min(860px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:0 20px 60px #0005}
+.dlg header{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--ln)}
+.dlg header h2{margin:0;font-size:20px;font-weight:800}
+.dlg .x{width:40px;height:40px;border:0;background:none;font-size:22px;border-radius:50%;cursor:pointer;color:var(--mut)}
+.dlg .x:hover{background:var(--sub)}
+.dlg .bd{padding:6px 22px 18px;overflow:auto}
+.dlg footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:14px 22px;border-top:1px solid var(--ln)}
+.dlg pre{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:12px;max-height:50vh;overflow:auto;font-size:13px;white-space:pre}
+.seg{display:flex;flex-wrap:wrap;gap:2px;background:var(--sub);padding:4px;border-radius:999px}
+.seg button{flex:1 1 auto;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:none;font-weight:700;color:var(--mut);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--pn);color:var(--ink);box-shadow:0 1px 3px #0002}
+.ed{border:1px solid var(--ln);border-radius:12px;overflow:hidden;background:var(--pn)}
+.ed:focus-within{border-color:var(--gr);box-shadow:0 0 0 1px var(--gr)}
+.tb{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:6px;background:light-dark(#f4f7f5,#1d2622);border-bottom:1px solid var(--ln)}
+.tb button{min-width:36px;min-height:34px;padding:0 9px;border:0;border-radius:8px;background:none;cursor:pointer;font-size:14px;color:var(--ink)}
+.tb button:hover{background:var(--sub)}
+.tb .sep{width:1px;height:22px;background:var(--ln);margin:0 4px}
+.tb .fx{margin-left:auto;background:var(--grs);font-weight:700;color:var(--ink)}
+.ed textarea{border:0;border-radius:0;min-height:130px;font-family:ui-monospace,Menlo,monospace;font-size:14px;background:transparent}
+.ed textarea:focus-visible{outline:0}
+.chem{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chem span{font-size:13px;color:var(--mut);align-self:center;margin-right:2px}
+.chem button{min-height:32px;padding:0 11px;border:1px solid var(--ln);background:var(--pn);border-radius:999px;font-size:13px;cursor:pointer}
+.chem button:hover{border-color:var(--gr)}
+.alt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+.alt .ok{width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);background:var(--pn);font-weight:800;font-size:14px;cursor:pointer;display:grid;place-items:center}
+.alt .ok[aria-pressed=true]{background:var(--gr);border-color:var(--gr);color:var(--grt)}
+.alt .vf{display:flex;gap:4px}
+.alt .vf button{width:38px;height:34px;border-radius:8px;border:1px solid var(--ln);background:var(--pn);font-weight:800;cursor:pointer}
+.alt .vf button[aria-pressed=true]{background:var(--gr);border-color:var(--gr);color:var(--grt)}
+.alt .rm{width:36px;height:36px;border:0;background:none;font-size:18px;color:var(--mut);cursor:pointer;border-radius:50%}
+.alt .rm:hover{background:var(--sub)}
+.qprev{border-left:3px solid var(--gr);padding:10px 14px;margin-top:16px;background:var(--bg);border-radius:0 10px 10px 0;font-family:'Source Serif 4',Georgia,serif;overflow-x:auto}
+.imgs{display:flex;align-items:center;gap:10px;margin-top:8px}.imgs img{max-height:80px;border:1px solid var(--ln);border-radius:8px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--pn);padding:10px 20px;border-radius:999px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:40}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
-@media(max-width:600px){.hd{grid-template-columns:repeat(2,minmax(0,1fr))}.hd>div{grid-column:span 2!important;border-right:0}.qs.c2{column-count:1}.sel li{grid-template-columns:24px minmax(0,1fr) 64px}.sel .mv{grid-column:2/-1}}
+@media(max-width:600px){.hd{grid-template-columns:repeat(2,minmax(0,1fr))}.hd>div{grid-column:span 2!important;border-right:0}.qs.c2{column-count:1}.sel li{grid-template-columns:24px minmax(0,1fr) 64px}.sel .mv{grid-column:2/-1}.tabs a{padding:0 12px}.dlg .bd,.dlg header,.dlg footer{padding-inline:14px}}
 @media print{
   @page{size:A4;margin:14mm}
   body{background:#fff}
-  .bar,.noprint,#v-banco,.mod,.toast,.dtop{display:none!important}
+  .bar,.noprint,.ph,.mod,.toast,.dtop,#v-questoes,#v-exemplos,#v-provas{display:none!important}
   main{padding:0;max-width:none}
-  #v-prova.on{display:block}
+  #v-prova.on,.grid2{display:block}
   .paper{box-shadow:none;padding:0;max-width:none}
   .paper+.paper{margin-top:0;break-before:page}
 }
 </style>
 </head>
 <body>
-<header class="bar">
-  <h1>Elaborador de <b>provas</b></h1>
+<header class="bar"><div>
+  <a class="logo" href="#questoes"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--gr)"/><path d="M13 8h6M14 8v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V8" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M11 21h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><span>Elaborador de provas</span></a>
   <nav class="tabs" aria-label="Seções">
+    <a href="#questoes" id="t-questoes">Minhas questões</a>
+    <a href="#exemplos" id="t-exemplos">Banco de exemplos</a>
     <a href="#prova" id="t-prova">Montar prova</a>
-    <a href="#banco" id="t-banco">Banco de questões</a>
+    <a href="#provas" id="t-provas">Minhas provas</a>
   </nav>
   <span class="sp"></span>
   <small id="stat"></small>
-</header>
+</div></header>
 <main>
+<section class="view" id="v-questoes">
+  <div class="ph"><h2>Minhas questões</h2>
+    <div class="acts"><button class="btn" id="imp">Importar</button><button class="btn pri" id="nq">Nova questão</button></div></div>
+  <div class="filt">
+    <input id="f-q" type="search" placeholder="Procurar nas questões" aria-label="Procurar nas questões">
+    <select id="f-disc" aria-label="Área"></select>
+    <select id="f-per" aria-label="Período"></select>
+    <select id="f-top" aria-label="Conteúdo"></select>
+    <select id="f-niv" aria-label="Nível"><option value="">Todos os níveis</option><option value="f">Fácil</option><option value="m">Médio</option><option value="d">Difícil</option></select>
+    <select id="f-tipo" aria-label="Tipo"><option value="">Todos os tipos</option><option value="me">Múltipla escolha</option><option value="vf">V ou F</option><option value="num">Numérica</option><option value="disc">Discursiva</option></select>
+  </div>
+  <label class="chk" style="margin:-6px 0 6px"><input type="checkbox" id="f-w"> Mostrar só as questões marcadas para revisão</label>
+  <p class="cnt" id="cnt"></p>
+  <div id="list"></div>
+</section>
+
+<section class="view" id="v-exemplos">
+  <div class="ph"><div><h2>Banco de exemplos</h2><p>Questões prontas de várias áreas da Química para copiar, adaptar e usar como modelo de notação.</p></div>
+    <div class="acts"><button class="btn pri" id="ex-all">Copiar todas para Minhas questões</button></div></div>
+  <div id="exl"></div>
+</section>
+
 <section class="view" id="v-prova">
+  <div class="ph"><div><h2>Montar prova</h2><p>Cabeçalho, questões, versões e exportação. A folha ao lado se atualiza enquanto você edita.</p></div>
+    <div class="acts"><button class="btn" id="sv">Salvar em Minhas provas</button><button class="btn pri" id="pr">Imprimir ou salvar PDF</button></div></div>
+  <div class="grid2">
   <div class="noprint">
     <div class="pnl">
       <h2>Cabeçalho</h2>
@@ -159,7 +252,7 @@ textarea{min-height:90px;resize:vertical;font-family:ui-monospace,Menlo,monospac
       <div class="tot"><span>Valor total</span><span id="tot"></span></div>
       <div class="row" style="align-items:end">
         <div><label for="vt">Distribuir igualmente</label><input id="vt" type="number" step="0.5" min="0" value="10"></div>
-        <div><button class="btn sm" id="dist" style="width:100%;min-height:44px">Distribuir</button></div>
+        <div><button class="btn" id="dist" style="width:100%">Distribuir</button></div>
       </div>
     </div>
     <div class="pnl">
@@ -173,7 +266,7 @@ textarea{min-height:90px;resize:vertical;font-family:ui-monospace,Menlo,monospac
         <div><label for="s-m">Médias</label><input id="s-m" type="number" min="0" value="1"></div>
         <div><label for="s-d">Difíceis</label><input id="s-d" type="number" min="0" value="1"></div>
       </div>
-      <div class="btns"><button class="btn" id="sort">Sortear e adicionar</button></div>
+      <div class="btns"><button class="btn pri" id="sort">Sortear e pôr na prova</button></div>
       <p class="hint" id="sortmsg">Sorteia apenas questões que ainda não estão na prova.</p>
     </div>
     <div class="pnl">
@@ -194,92 +287,95 @@ textarea{min-height:90px;resize:vertical;font-family:ui-monospace,Menlo,monospac
     <div class="pnl">
       <h2>Exportar</h2>
       <div class="btns" style="margin-top:0">
-        <button class="btn pri" id="pr">Imprimir ou salvar PDF</button>
-        <button class="btn" id="tex">LaTeX (.tex)</button>
+                <button class="btn" id="tex">LaTeX (.tex)</button>
         <button class="btn" id="bk">Backup (.json)</button>
       </div>
-      <p class="hint">Para PDF, escolha “Salvar como PDF” na janela de impressão do navegador. O PDF sai com o que está selecionado acima da folha (uma versão, todas ou o gabarito).</p>
+      <p class="hint">Para gerar PDF, use “Imprimir ou salvar PDF” no topo e escolha “Salvar como PDF”. Sai “Salvar como PDF”. Sai o que estiver selecionado em “Mostrar”, acima da folha (uma versão, todas ou o gabarito).</p>
     </div>
   </div>
   <div class="desk">
     <div class="dtop noprint">
       <label for="show" style="margin:0">Mostrar</label>
       <select id="show"></select>
-      <small class="hint" style="margin:0">Dados de exemplo: questões de Química.</small>
+      
     </div>
     <div id="sheet"></div>
   </div>
+  </div>
 </section>
 
-<section class="view" id="v-banco">
-  <div>
-    <div class="pnl" id="ed">
-      <h2 id="edt">Nova questão</h2>
-      <div class="row">
-        <div><label for="e-tipo">Tipo</label><select id="e-tipo"><option value="me">Múltipla escolha</option><option value="vf">Verdadeiro ou falso</option><option value="num">Numérica (parametrizada)</option><option value="disc">Discursiva</option></select></div>
-        <div><label for="e-pts">Valor padrão</label><input id="e-pts" type="number" step="0.25" min="0" value="1"></div>
+<section class="view" id="v-provas">
+  <div class="ph"><div><h2>Minhas provas</h2><p>Provas salvas neste navegador. Abra uma para editar, imprimir ou gerar novas versões.</p></div>
+    <div class="acts"><button class="btn pri" id="np">Montar nova prova</button></div></div>
+  <div id="svl"></div>
+</section>
+</main>
+
+<div class="mod" id="edm" role="dialog" aria-modal="true" aria-labelledby="edt">
+  <div class="dlg" id="ed">
+    <header><h2 id="edt">Nova questão</h2><button class="x" data-close aria-label="Fechar">×</button></header>
+    <div class="bd">
+      <label id="lt">Tipo</label>
+      <div class="seg" role="group" aria-labelledby="lt" id="e-tipo">
+        <button data-t="me">Múltipla escolha</button><button data-t="vf">Verdadeiro ou falso</button><button data-t="num">Numérica</button><button data-t="disc">Discursiva</button>
       </div>
       <label for="e-enun">Enunciado</label>
-      <div class="snip" role="toolbar" aria-label="Inserir notação química">
+      <div class="ed">
+        <div class="tb" role="toolbar" aria-label="Formatação">
+          <button data-w="**" title="Negrito" aria-label="Negrito"><b>N</b></button>
+          <button data-w="*" title="Itálico" aria-label="Itálico"><i>I</i></button>
+          <button data-w="__" title="Sublinhado" aria-label="Sublinhado"><u>S</u></button>
+          <button data-w="^^" title="Sobrescrito" aria-label="Sobrescrito">x<sup>2</sup></button>
+          <button data-w=",," title="Subscrito" aria-label="Subscrito">x<sub>2</sub></button>
+          <button data-li title="Lista" aria-label="Lista">☰</button>
+          <span class="sep"></span>
+          <button data-im title="Inserir imagem">▣ Imagem</button>
+          <button class="fx" data-w="$" title="Fórmula em LaTeX">∑ Fórmula</button>
+        </div>
+        <textarea id="e-enun" placeholder="Escreva o enunciado. Fórmulas entre $...$; reações com $\ce{...}$."></textarea>
+      </div>
+      <div class="chem" role="toolbar" aria-label="Notação química">
+        <span>Química:</span>
         <button data-sn="$\ce{}$" data-c="5">Fórmula</button>
         <button data-sn="$\ce{A + B -> C}$">Reação →</button>
         <button data-sn="$\ce{A <=> B}$">Equilíbrio ⇌</button>
         <button data-sn="$\ce{->[\Delta]}$">Δ na seta</button>
         <button data-sn="$\ce{SO4^2-}$">Íon</button>
         <button data-sn="$\ce{H2O(l)}$">Estado físico</button>
+        <button data-sn="$\ce{^{14}_{6}C}$">Isótopo</button>
         <button data-sn="$\pu{kJ mol-1}$">Unidade</button>
         <button data-sn="$\Delta_r H^\circ$">ΔH°</button>
-        <button data-sn="$\ce{^{14}_{6}C}$">Isótopo</button>
-        <button data-sn="$K_\mathrm{eq}$">K</button>
       </div>
-      <textarea id="e-enun" placeholder="Use $...$ para LaTeX em linha e $$...$$ em destaque. Fórmulas e reações com $\ce{...}$ (mhchem), unidades com $\pu{...}$."></textarea>
-      <div id="e-spec"></div>
-      <label for="e-img">Figura (opcional)</label>
-      <input id="e-img" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+      <input id="e-img" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
       <div id="e-imgs"></div>
+      <div id="e-spec"></div>
       <div class="row">
-        <div><label for="e-disc">Área da Química</label><input id="e-disc" list="dl-disc"></div>
-        <div><label for="e-top">Tópico</label><input id="e-top" list="dl-top"></div>
+        <div><label for="e-disc">Área</label><input id="e-disc" list="dl-disc"></div>
+        <div><label for="e-per">Período</label><input id="e-per" list="dl-per" placeholder="ex.: 2º período"></div>
+        <div><label for="e-top">Conteúdo</label><input id="e-top" list="dl-top"></div>
+      </div>
+      <div class="row">
         <div><label for="e-niv">Nível</label><select id="e-niv"><option value="f">Fácil</option><option value="m">Médio</option><option value="d">Difícil</option></select></div>
+        <div><label for="e-pts">Valor padrão</label><input id="e-pts" type="number" step="0.25" min="0" value="1"></div>
       </div>
-      <datalist id="dl-disc"></datalist><datalist id="dl-top"></datalist>
-      <div class="btns">
-        <button class="btn pri" id="e-save">Salvar no banco</button>
-        <button class="btn" id="e-new">Limpar</button>
-      </div>
+      <datalist id="dl-disc"></datalist><datalist id="dl-per"></datalist><datalist id="dl-top"></datalist>
       <div class="qprev" id="e-prev" aria-live="polite"></div>
+      <p class="hint">Formatação: **negrito**, *itálico*, __sublinhado__, ^^sobrescrito^^, ,,subscrito,, e linhas iniciadas por “- ” viram lista. Dentro de $...$ vale LaTeX puro.</p>
     </div>
-    <div class="pnl">
-      <h2>Importar e exportar</h2>
-      <div class="btns" style="margin-top:0">
-        <button class="btn" id="imp-t">Colar texto</button>
-        <button class="btn" id="imp-j">Abrir .json</button>
-        <button class="btn" id="imp-ex">Carregar exemplos</button>
-        <input type="file" id="imp-f" accept=".json,application/json" hidden>
-      </div>
-      <p class="hint">O backup .json guarda banco e prova. Tudo fica salvo neste navegador.</p>
-    </div>
-  </div>
-  <div>
-    <div class="filt">
-      <input id="f-q" type="search" placeholder="Buscar no enunciado" aria-label="Buscar">
-      <select id="f-disc" aria-label="Área"></select>
-      <select id="f-tipo" aria-label="Tipo"><option value="">Todos os tipos</option><option value="me">Múltipla escolha</option><option value="vf">V ou F</option><option value="num">Numérica</option><option value="disc">Discursiva</option></select>
-      <select id="f-niv" aria-label="Nível"><option value="">Todos os níveis</option><option value="f">Fácil</option><option value="m">Médio</option><option value="d">Difícil</option></select>
-    </div>
-    <div id="list"></div>
-  </div>
-</section>
-</main>
-
-<div class="mod" id="mod" role="dialog" aria-modal="true" aria-labelledby="m-t">
-  <div class="pnl">
-    <h2 id="m-t"></h2>
-    <div id="m-b"></div>
-    <div class="btns" id="m-a"></div>
+    <footer><button class="btn" data-close>Cancelar</button><button class="btn pri" id="e-save">Salvar questão</button></footer>
   </div>
 </div>
+
+<div class="mod" id="mod" role="dialog" aria-modal="true" aria-labelledby="m-t">
+  <div class="dlg">
+    <header><h2 id="m-t"></h2><button class="x" id="m-x" aria-label="Fechar">×</button></header>
+    <div class="bd" id="m-b"></div>
+    <footer id="m-a"></footer>
+  </div>
+</div>
+<input type="file" id="imp-f" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status"></div>
+
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/mhchem.min.js"></script>
@@ -317,7 +413,11 @@ const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){toast('N
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
 function math(el){if(window.renderMathInElement)try{renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}}
-const tx=s=>esc(s).replace(/\n/g,'<br>');
+function mark(h){return h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/__(.+?)__/g,'<u>$1</u>').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\w)/g,'$1<i>$2</i>').replace(/\^\^(.+?)\^\^/g,'<sup>$1</sup>').replace(/,,(.+?),,/g,'<sub>$1</sub>')}
+const MSPLIT=/(\$\$[\s\S]*?\$\$|\$[^$]*\$)/;
+const tx=s=>{const h=String(s??'').split(MSPLIT).map((p,i)=>i%2?esc(p):mark(esc(p))).join('');let out='',ul=false;
+  for(const ln of h.split('\n')){if(/^- /.test(ln)){out+=(ul?'':'<ul>')+'<li>'+ln.slice(2)+'</li>';ul=true}else{if(ul){out+='</ul>';ul=false}else if(out)out+='<br>';out+=ln}}
+  return out+(ul?'</ul>':'')};
 
 /* ---------- aleatoriedade reprodutível ---------- */
 function hash(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return(h^=h>>>16)>>>0}}
@@ -412,7 +512,7 @@ function selList(){const p=st.prova;
   $('#tot').textContent=fmtPts(p.items.reduce((s,i)=>s+(+i.pts||0),0))}
 function fillSelect(el,vals,all){const c=el.value;el.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');if(vals.includes(c))el.value=c}
 const uniq=k=>[...new Set(st.qs.map(q=>q[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
-function lists(){fillSelect($('#s-disc'),uniq('disc'),'Todas');fillSelect($('#f-disc'),uniq('disc'),'Todas as áreas');
+function lists(){fillSelect($('#s-disc'),uniq('disc'),'Todas');fillSelect($('#f-disc'),uniq('disc'),'Todas as áreas');fillSelect($('#f-per'),uniq('per'),'Todos os períodos');fillSelect($('#f-top'),uniq('top'),'Todos os conteúdos');$('#dl-per').innerHTML=uniq('per').map(v=>`<option value="${esc(v)}">`).join('');
   const d=$('#s-disc').value;fillSelect($('#s-top'),[...new Set(st.qs.filter(q=>!d||q.disc===d).map(q=>q.top).filter(Boolean))].sort(),'Todos');
   $('#dl-disc').innerHTML=[...new Set([...AREAS,...uniq('disc')])].map(v=>`<option value="${esc(v)}">`).join('');$('#dl-top').innerHTML=uniq('top').map(v=>`<option value="${esc(v)}">`).join('');
   $('#stat').textContent=st.qs.length+' questões no banco'}
@@ -420,7 +520,7 @@ function prova(){const p=st.prova;
   $$('[data-h]').forEach(e=>e.value=p.h[e.dataset.h]??'');
   $$('[data-o]').forEach(e=>e.type==='checkbox'?e.checked=!!p.o[e.dataset.o]:e.value=p.o[e.dataset.o]??'');
   selList();sheet()}
-function refresh(){save();lists();selList();sheet();bank()}
+function refresh(){save();lists();selList();sheet();bank();if($('#v-exemplos').classList.contains('on'))exemplos();if($('#v-provas').classList.contains('on'))saved()}
 
 $$('[data-h]').forEach(e=>e.addEventListener('input',()=>{st.prova.h[e.dataset.h]=e.value;save();sheet()}));
 $$('[data-o]').forEach(e=>e.addEventListener(e.type==='checkbox'||e.tagName==='SELECT'?'change':'input',()=>{st.prova.o[e.dataset.o]=e.type==='checkbox'?e.checked:e.value;save();sheet()}));
@@ -439,7 +539,10 @@ $('#pr').onclick=()=>{try{window.print()}catch(e){}setTimeout(()=>toast('Se a im
 /* ---------- exportação ---------- */
 function dl(name,text,type){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();a.remove()}catch(e){}}
 function showCode(title,name,text,type){modal(title,`<pre>${esc(text)}</pre>`,[['Copiar',async()=>{try{await navigator.clipboard.writeText(text);toast('Copiado')}catch(e){toast('Cópia recusada pelo navegador')}}],['Baixar '+name,()=>dl(name,text,type)],['Fechar',close]])}
-const texEsc=s=>String(s||'').replace(/\n/g,'\n\n');
+const texMark=t=>t.replace(/([%&#])/g,'\\$1').replace(/\*\*(.+?)\*\*/g,'\\textbf{$1}').replace(/__(.+?)__/g,'\\underline{$1}').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\w)/g,'$1\\textit{$2}').replace(/\^\^(.+?)\^\^/g,'\\textsuperscript{$1}').replace(/,,(.+?),,/g,'\\textsubscript{$1}');
+const texEsc=s=>{const t=String(s||'').split(MSPLIT).map((p,i)=>i%2?p:texMark(p)).join('');let out=[],ul=false;
+  for(const ln of t.split('\n')){if(/^- /.test(ln)){if(!ul)out.push('\\begin{itemize}');out.push('  \\item '+ln.slice(2));ul=true}else{if(ul){out.push('\\end{itemize}');ul=false}out.push(ln)}}
+  if(ul)out.push('\\end{itemize}');return out.join('\n').replace(/\n(?!\s*\\(?:item|begin|end))/g,'\n\n')};
 function texDoc(){const p=st.prova,h=p.h,vs=versions(),tot=p.items.reduce((s,i)=>s+(+i.pts||0),0);
   const pt=x=>String(+x).replace('.','{,}');
   const one=v=>{const zs=build(v);return`\\begin{center}\\textbf{\\large ${h.tit||'Avaliação'}}${vs.length>1?` \\hfill Versão ${v}`:''}\\end{center}
@@ -452,8 +555,8 @@ ${h.ins?'\n\\medskip\\noindent{\\small '+texEsc(h.ins)+'}\n':''}
 ${p.o.col==='2'?'\\begin{multicols}{2}':''}
 \\begin{enumerate}[label=\\textbf{Questão \\arabic*}, leftmargin=*, align=left]
 ${zs.map(z=>{const q=z.q;let b='';
-  if(q.tipo==='me')b='\n\\begin{enumerate}[label=(\\alph*)]\n'+z.alts.map(a=>'  \\item '+a.t).join('\n')+'\n\\end{enumerate}';
-  if(q.tipo==='vf')b='\n\\begin{enumerate}[label=(\\quad)]\n'+z.vf.map(x=>'  \\item '+x.t).join('\n')+'\n\\end{enumerate}';
+  if(q.tipo==='me')b='\n\\begin{enumerate}[label=(\\alph*)]\n'+z.alts.map(a=>'  \\item '+texEsc(a.t)).join('\n')+'\n\\end{enumerate}';
+  if(q.tipo==='vf')b='\n\\begin{enumerate}[label=(\\quad)]\n'+z.vf.map(x=>'  \\item '+texEsc(x.t)).join('\n')+'\n\\end{enumerate}';
   if(q.tipo==='num')b='\n\n\\fbox{\\parbox{0.9\\linewidth}{Resposta: \\hfill '+(q.un||'')+'}}';
   if(q.tipo==='disc')b='\n\n'+'\\noindent\\rule{\\linewidth}{0.4pt}\\\\[0.6em]\n'.repeat(Math.max(1,+q.linhas||5));
   return'\\item ('+pt(z.pts)+' pt) '+texEsc(z.enun)+(q.img?'\n% [figura omitida: inclua com \\includegraphics]':'')+b}).join('\n\n')}
@@ -475,98 +578,263 @@ ${vs.map(v=>(vs.length>1?'\\subsection*{Versão '+v+'}\n':'')+'\\begin{enumerate
 `}
 $('#tex').onclick=()=>showCode('Código LaTeX','prova.tex',texDoc(),'application/x-tex');
 $('#bk').onclick=()=>showCode('Backup do banco e da prova','provas-backup.json',JSON.stringify(st,null,1),'application/json');
-$('#imp-ex').onclick=()=>{const ids=new Set(st.qs.map(q=>q.id)),add=sampleQs().filter(q=>!ids.has(q.id));st.qs.push(...add);refresh();toast(add.length?add.length+' exemplos adicionados':'Os exemplos já estão no banco')};
-$('#imp-j').onclick=()=>$('#imp-f').click();
 $('#imp-f').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.qs))throw 0;
-  const ids=new Set(st.qs.map(q=>q.id));let n=0;d.qs.forEach(q=>{if(!ids.has(q.id)){st.qs.push(q);n++}});if(d.prova&&!st.prova.items.length)st.prova=d.prova;refresh();toast(n+' questões importadas')}catch(_){toast('Arquivo .json inválido')}e.target.value=''};
+  const ids=new Set(st.qs.map(q=>q.id));let n=0;d.qs.forEach(q=>{if(!ids.has(q.id)){st.qs.push(q);n++}});if(d.prova&&!st.prova.items.length)st.prova=d.prova;refresh();close();toast(n+' questões importadas')}catch(_){toast('Arquivo .json inválido')}e.target.value=''};
 
-/* ---------- importação de texto ---------- */
-function parseText(s){const out=[];const blocks=s.replace(/\r/g,'').split(/\n(?=\s*(?:Q(?:uestão)?\s*)?\d+\s*[).:-]\s)/i);
-  for(let b of blocks){b=b.trim();if(!b)continue;const lines=b.split('\n');let first=lines.shift().replace(/^\s*(?:Q(?:uestão)?\s*)?\d+\s*[).:-]\s*/i,'');
-    const enun=[first],alts=[],vf=[];let resp='',niv='m';
-    for(const ln of lines){let m;
-      if(m=ln.match(/^\s*(\*?)\s*\(?([a-hA-H])\)\s*(\*?)\s*(.*)$/))alts.push({t:m[4].trim(),ok:m[1]||m[3]?1:0,l:m[2].toUpperCase()});
-      else if(m=ln.match(/^\s*\(\s*([VvFf]?)\s*\)\s*(.*)$/))vf.push({t:m[2].trim(),v:/v/i.test(m[1])?1:0});
-      else if(m=ln.match(/^\s*(?:Resposta|Gabarito)\s*:\s*(.*)$/i))resp=m[1].trim();
-      else if(m=ln.match(/^\s*N[ií]vel\s*:\s*(f|m|d)/i))niv=m[1].toLowerCase();
-      else if(alts.length&&ln.trim())alts[alts.length-1].t+=' '+ln.trim();
-      else enun.push(ln)}
-    const base={id:uid(),disc:$('#e-disc').value||'',top:'',niv,pts:1,enun:enun.join('\n').trim()};
-    if(alts.length){if(resp&&/^[a-h]\b/i.test(resp))alts.forEach(a=>a.ok=a.l===resp[0].toUpperCase()?1:0);out.push({...base,tipo:'me',alts:alts.map(({t,ok})=>({t,ok}))})}
-    else if(vf.length)out.push({...base,tipo:'vf',vf});
-    else out.push({...base,tipo:'disc',linhas:6,resp})}
-  return out}
-$('#imp-t').onclick=()=>modal('Importar questões de texto',`<p class="hint" style="margin-top:0">Numere as questões (1), 2., Questão 3:). Alternativas como a) b) c); marque a correta com * ou use uma linha “Resposta: c”. Itens de V ou F como (V) texto ou (F) texto. Linha opcional “Nível: f, m ou d”. O resto vira questão discursiva.</p><textarea id="imp-x" style="min-height:220px" placeholder="1) Qual método é variacional?&#10;a) MP2&#10;*b) CISD&#10;c) CCSD(T)&#10;&#10;2) Julgue os itens.&#10;(V) A base 6-31G* contém funções de polarização.&#10;(F) DFT é exata com qualquer funcional."></textarea><p class="hint" id="imp-n"></p>`,
-  [['Importar para o banco',()=>{const qs=parseText($('#imp-x').value);if(!qs.length){$('#imp-n').textContent='Nenhuma questão reconhecida.';return}st.qs.push(...qs);refresh();close();toast(qs.length+' questões importadas')}],['Cancelar',close]]);
-
-/* ---------- modal ---------- */
-function modal(t,body,acts){$('#m-t').textContent=t;$('#m-b').innerHTML=body;$('#m-a').innerHTML='';acts.forEach(([l,f],i)=>{const b=document.createElement('button');b.className='btn'+(i===0?' pri':'');b.textContent=l;b.onclick=f;$('#m-a').append(b)});$('#mod').classList.add('on');$('#m-a button')?.focus()}
+/* ---------- modal genérico ---------- */
+function modal(t,body,acts){$('#m-t').textContent=t;$('#m-b').innerHTML=body;const f=$('#m-a');f.innerHTML='';
+  acts.map((a,i)=>[a,i]).reverse().forEach(([[l,fn],i])=>{const b=document.createElement('button');b.className='btn'+(i===0?' pri':'');b.textContent=l;b.onclick=fn;f.append(b)});
+  $('#mod').classList.add('on');setTimeout(()=>$('#m-b input,#m-b textarea,#m-b button,#m-a .pri')?.focus(),30)}
 function close(){$('#mod').classList.remove('on')}
-$('#mod').addEventListener('click',e=>{if(e.target.id==='mod')close()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('#m-x').onclick=close;
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#mod').classList.contains('on'))close();else if($('#edm').classList.contains('on'))closeEd()});
 
-/* ---------- banco ---------- */
+/* ---------- editor de questão ---------- */
 let edit=null,draft=null;
-function blank(t){return{id:null,tipo:t||'me',disc:$('#e-disc')?.value||'',top:'',niv:'m',pts:1,enun:'',alts:[{t:'',ok:1},{t:''},{t:''},{t:''}],vf:[{t:'',v:1},{t:'',v:0}],vars:'',form:'',tol:1,un:'',linhas:6,resp:'',img:''}}
+function blank(t){return{id:null,tipo:t||'me',disc:lastMeta.disc||'',per:lastMeta.per||'',top:lastMeta.top||'',niv:'m',pts:1,enun:'',alts:[{t:'',ok:1},{t:''},{t:''},{t:''},{t:''}],vf:[{t:'',v:1},{t:'',v:0}],vars:'',form:'',tol:1,un:'',linhas:6,resp:'',img:''}}
+let lastMeta={};
 function loadEd(q){draft=JSON.parse(JSON.stringify({...blank(q.tipo),...q}));edit=q.id;
-  $('#edt').textContent=edit?'Editar questão':'Nova questão';$('#e-tipo').value=draft.tipo;$('#e-pts').value=draft.pts;$('#e-enun').value=draft.enun;$('#e-disc').value=draft.disc;$('#e-top').value=draft.top;$('#e-niv').value=draft.niv;spec();imgs();prev()}
+  $('#edt').textContent=edit?'Editar questão':'Nova questão';setSeg();
+  for(const[k,id]of[['pts','#e-pts'],['enun','#e-enun'],['disc','#e-disc'],['per','#e-per'],['top','#e-top'],['niv','#e-niv']])$(id).value=draft[k]??'';
+  spec();imgs();prev()}
+function openEd(q){loadEd(q||blank());$('#edm').classList.add('on');setTimeout(()=>$('#e-enun').focus(),30)}
+function closeEd(){$('#edm').classList.remove('on')}
+$$('[data-close]').forEach(b=>b.onclick=closeEd);
+function setSeg(){$$('#e-tipo button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===draft.tipo))}
 function spec(){const d=draft,el=$('#e-spec');
-  if(d.tipo==='me')el.innerHTML=`<label>Alternativas <span style="font-weight:400">(marque a correta)</span></label>${d.alts.map((a,i)=>`<div class="alt"><input type="radio" name="ok" ${a.ok?'checked':''} data-ok="${i}" aria-label="Alternativa ${L[i]} correta"><input value="${esc(a.t)}" data-at="${i}" aria-label="Alternativa ${L[i]}" placeholder="(${L[i].toLowerCase()})"><button class="btn sm" data-ad="${i}" aria-label="Remover alternativa">×</button></div>`).join('')}<button class="btn sm" id="a-add" ${d.alts.length>=8?'disabled':''}>Adicionar alternativa</button>`;
-  if(d.tipo==='vf')el.innerHTML=`<label>Itens</label>${d.vf.map((a,i)=>`<div class="alt"><select data-vv="${i}" aria-label="Valor do item ${i+1}"><option value="1" ${a.v?'selected':''}>V</option><option value="0" ${a.v?'':'selected'}>F</option></select><input value="${esc(a.t)}" data-vt="${i}" aria-label="Item ${i+1}"><button class="btn sm" data-vd="${i}" aria-label="Remover item">×</button></div>`).join('')}<button class="btn sm" id="v-add">Adicionar item</button>`;
-  if(d.tipo==='num')el.innerHTML=`<label for="n-vars">Variáveis (uma por linha)</label><textarea id="n-vars" style="min-height:70px" placeholder="m = 1.0 .. 5.0 passo 0.5&#10;T = 298">${esc(d.vars)}</textarea>
+  if(d.tipo==='me')el.innerHTML=`<label>Alternativas: clique na letra da correta</label>${d.alts.map((a,i)=>`<div class="alt"><button class="ok" data-ok="${i}" aria-pressed="${!!a.ok}" aria-label="Marcar ${L[i]} como correta">${L[i]}</button><input value="${esc(a.t)}" data-at="${i}" aria-label="Alternativa ${L[i]}"><button class="rm" data-ad="${i}" aria-label="Remover alternativa ${L[i]}">×</button></div>`).join('')}<button class="btn sm" id="a-add" ${d.alts.length>=8?'disabled':''}>Adicionar alternativa</button>`;
+  if(d.tipo==='vf')el.innerHTML=`<label>Itens: marque V ou F em cada um</label>${d.vf.map((a,i)=>`<div class="alt"><span class="vf"><button data-vv="${i}" data-v="1" aria-pressed="${!!a.v}">V</button><button data-vv="${i}" data-v="0" aria-pressed="${!a.v}">F</button></span><input value="${esc(a.t)}" data-vt="${i}" aria-label="Item ${i+1}"><button class="rm" data-vd="${i}" aria-label="Remover item ${i+1}">×</button></div>`).join('')}<button class="btn sm" id="v-add">Adicionar item</button>`;
+  if(d.tipo==='num')el.innerHTML=`<label for="n-vars">Variáveis (uma por linha)</label><textarea id="n-vars" style="min-height:70px;font-family:ui-monospace,monospace;font-size:14px" placeholder="m = 1.0 .. 5.0 passo 0.5&#10;T = 298">${esc(d.vars)}</textarea>
    <p class="hint">No enunciado, escreva [[m]] onde o valor sorteado deve aparecer. Cada versão sorteia valores próprios.</p>
-   <label for="n-form">Fórmula da resposta</label><input id="n-form" value="${esc(d.form)}" placeholder="m*9.81" style="font-family:ui-monospace,monospace">
+   <label for="n-form">Fórmula da resposta</label><input id="n-form" value="${esc(d.form)}" placeholder="m/16.04*44.01" style="font-family:ui-monospace,monospace">
    <div class="row"><div><label for="n-tol">Tolerância (%)</label><input id="n-tol" type="number" step="0.1" min="0" value="${esc(d.tol)}"></div><div><label for="n-un">Unidade</label><input id="n-un" value="${esc(d.un)}"></div></div><p class="hint" id="n-chk"></p>`;
-  if(d.tipo==='disc')el.innerHTML=`<div class="row"><div><label for="d-lin">Linhas para resposta</label><input id="d-lin" type="number" min="1" max="40" value="${esc(d.linhas)}"></div></div><label for="d-resp">Resposta esperada (vai para o gabarito)</label><textarea id="d-resp" style="font-family:inherit;font-size:15px">${esc(d.resp)}</textarea>`}
-function imgs(){$('#e-imgs').innerHTML=draft.img?`<div class="btns"><img src="${esc(draft.img)}" alt="Figura" style="max-height:80px;border:1px solid var(--ln)"><button class="btn sm" id="i-rm">Remover figura</button></div>`:''}
+  if(d.tipo==='disc')el.innerHTML=`<div class="row"><div><label for="d-lin">Linhas para resposta</label><input id="d-lin" type="number" min="1" max="40" value="${esc(d.linhas)}"></div></div><label for="d-resp">Resposta esperada (vai para o gabarito)</label><textarea id="d-resp">${esc(d.resp)}</textarea>`}
+function imgs(){$('#e-imgs').innerHTML=draft.img?`<div class="imgs"><img src="${esc(draft.img)}" alt="Figura da questão"><button class="btn sm" id="i-rm">Remover figura</button></div>`:''}
 function prev(){const d=draft;let z={q:d,n:1,pts:+d.pts||0,enun:d.enun};
-  if(d.tipo==='me'){z.alts=d.alts}if(d.tipo==='vf')z.vf=d.vf;
+  if(d.tipo==='me')z.alts=d.alts;if(d.tipo==='vf')z.vf=d.vf;
   if(d.tipo==='num'){const{vars,bad}=parseVars(d.vars),v=draw(vars,rng('prev'));z.enun=subst(d.enun,v);let m='';
     try{m=d.form?'Resposta com estes valores: '+fmt(evalF(d.form,v))+(d.un?' '+d.un:''):''}catch(e){m='Fórmula: '+e.message}
     if(bad.length)m='Linha não reconhecida: '+bad[0];const c=$('#n-chk');if(c)c.textContent=m}
-  const el=$('#e-prev');el.innerHTML='<div class="hint" style="margin:0 0 6px;font-family:Archivo">Pré-visualização</div>'+(d.enun?qHTML(z):'<span class="hint">O enunciado aparece aqui com o LaTeX renderizado.</span>');math(el)}
-$('.snip').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();const t=$('#e-enun'),sn=b.dataset.sn,a=t.selectionStart??t.value.length,z=t.selectionEnd??a;
-  t.value=t.value.slice(0,a)+sn+t.value.slice(z);const c=a+(b.dataset.c?+b.dataset.c:sn.length);t.focus();t.setSelectionRange(c,c);draft.enun=t.value;prev()});
-$('#e-tipo').onchange=e=>{draft.tipo=e.target.value;spec();prev()};
+  const el=$('#e-prev');el.innerHTML='<div class="hint" style="margin:0 0 6px;font-family:Figtree,sans-serif">Pré-visualização</div>'+(d.enun?qHTML(z):'<span class="hint">O enunciado aparece aqui como sairá na folha, com fórmulas renderizadas.</span>');math(el)}
+function insertAt(t,a,z,text,selA,selZ){t.value=t.value.slice(0,a)+text+t.value.slice(z);t.focus();t.setSelectionRange(a+selA,a+selZ);draft.enun=t.value;prev()}
 $('#ed').addEventListener('input',e=>{const t=e.target,d=draft,ds=t.dataset;
-  if(t.id==='e-enun')d.enun=t.value;else if(t.id==='e-pts')d.pts=+t.value;else if(t.id==='e-disc')d.disc=t.value;else if(t.id==='e-top')d.top=t.value;else if(t.id==='e-niv')d.niv=t.value;
-  else if(ds.at)d.alts[+ds.at].t=t.value;else if(ds.ok)d.alts.forEach((a,i)=>a.ok=i===+ds.ok?1:0);else if(ds.vt)d.vf[+ds.vt].t=t.value;else if(ds.vv)d.vf[+ds.vv].v=+t.value;
+  if(t.id==='e-enun')d.enun=t.value;else if(t.id==='e-pts')d.pts=+t.value;else if(t.id==='e-disc')d.disc=t.value;else if(t.id==='e-per')d.per=t.value;else if(t.id==='e-top')d.top=t.value;else if(t.id==='e-niv')d.niv=t.value;
+  else if(ds.at)d.alts[+ds.at].t=t.value;else if(ds.vt)d.vf[+ds.vt].t=t.value;
   else if(t.id==='n-vars')d.vars=t.value;else if(t.id==='n-form')d.form=t.value;else if(t.id==='n-tol')d.tol=+t.value;else if(t.id==='n-un')d.un=t.value;else if(t.id==='d-lin')d.linhas=+t.value;else if(t.id==='d-resp')d.resp=t.value;else return;prev()});
-$('#ed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=draft,ds=b.dataset;
+$('#ed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=draft,ds=b.dataset,t=$('#e-enun');
+  if(ds.t){d.tipo=ds.t;setSeg();spec();prev();return}
+  if(ds.w!==undefined){const a=t.selectionStart,z=t.selectionEnd,sel=t.value.slice(a,z)||(ds.w==='$'?'x':'texto');return insertAt(t,a,z,ds.w+sel+ds.w,ds.w.length,ds.w.length+sel.length)}
+  if(ds.li!==undefined){const a=t.value.lastIndexOf('\n',t.selectionStart-1)+1,z=t.selectionEnd,blk=t.value.slice(a,z)||'item';const nb=blk.split('\n').map(l=>l.startsWith('- ')?l:'- '+l).join('\n');return insertAt(t,a,z,nb,nb.length,nb.length)}
+  if(ds.im!==undefined){$('#e-img').click();return}
+  if(ds.sn){const a=t.selectionStart,z=t.selectionEnd,c=ds.c?+ds.c:ds.sn.length;return insertAt(t,a,z,ds.sn,c,c)}
+  if(ds.ok){d.alts.forEach((x,i)=>x.ok=i===+ds.ok?1:0);$$('#e-spec .ok').forEach((x,i)=>x.setAttribute('aria-pressed',i===+ds.ok));prev();return}
+  if(ds.vv){d.vf[+ds.vv].v=+ds.v;spec();prev();return}
   if(b.id==='a-add')d.alts.push({t:''});else if(ds.ad!==undefined){if(d.alts.length<=2)return toast('Mínimo de duas alternativas');d.alts.splice(+ds.ad,1);if(!d.alts.some(a=>a.ok))d.alts[0].ok=1}
   else if(b.id==='v-add')d.vf.push({t:'',v:1});else if(ds.vd!==undefined){if(d.vf.length<=1)return;d.vf.splice(+ds.vd,1)}
   else if(b.id==='i-rm'){d.img='';imgs();prev();return}else return;spec();prev()});
-$('#e-img').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);draft.img=c.toDataURL(f.type==='image/png'?'image/png':'image/jpeg',.85);imgs();prev()};im.src=r.result};r.readAsDataURL(f);e.target.value=''};
-$('#e-new').onclick=()=>loadEd(blank($('#e-tipo').value));
+$('#e-img').onchange=e=>{const f=e.target.files[0];if(!f)return;shrink(f).then(src=>{draft.img=src;imgs();prev()});e.target.value=''};
+function shrink(f){return new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(shrinkSrc(r.result,f.type));r.readAsDataURL(f)}).then(p=>p)}
+function shrinkSrc(src,type){return new Promise(ok=>{const im=new Image();im.onload=()=>{const s=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL(type==='image/png'?'image/png':'image/jpeg',.85))};im.onerror=()=>ok(src);im.src=src})}
 $('#e-save').onclick=()=>{const d=draft;if(!d.enun.trim())return toast('Escreva o enunciado');
-  const q={id:edit||uid(),tipo:d.tipo,disc:d.disc.trim(),top:d.top.trim(),niv:d.niv,pts:+d.pts||1,enun:d.enun,img:d.img||undefined};
-  if(d.tipo==='me'){q.alts=d.alts.filter(a=>a.t.trim());if(q.alts.length<2)return toast('Informe ao menos duas alternativas');if(!q.alts.some(a=>a.ok))return toast('Marque a alternativa correta')}
+  const q={id:edit||uid(),tipo:d.tipo,disc:d.disc.trim(),per:(d.per||'').trim(),top:d.top.trim(),niv:d.niv,pts:+d.pts||1,enun:d.enun,img:d.img||undefined,fonte:d.fonte||undefined};
+  if(d.tipo==='me'){q.alts=d.alts.filter(a=>a.t.trim()).map(a=>({t:a.t,ok:a.ok?1:undefined}));if(q.alts.length<2)return toast('Informe ao menos duas alternativas');if(!q.alts.some(a=>a.ok))return toast('Marque a alternativa correta')}
   if(d.tipo==='vf'){q.vf=d.vf.filter(a=>a.t.trim());if(!q.vf.length)return toast('Informe ao menos um item')}
   if(d.tipo==='num'){Object.assign(q,{vars:d.vars,form:d.form,tol:d.tol,un:d.un});try{evalF(d.form,draw(parseVars(d.vars).vars,rng('x')))}catch(e){return toast('Fórmula: '+e.message)}}
   if(d.tipo==='disc')Object.assign(q,{linhas:d.linhas,resp:d.resp});
+  lastMeta={disc:q.disc,per:q.per,top:q.top};
   const i=st.qs.findIndex(x=>x.id===q.id);if(i>=0)st.qs[i]=q;else st.qs.unshift(q);
-  toast(i>=0?'Questão atualizada':'Questão salva no banco');loadEd(blank(q.tipo));$('#e-disc').value=q.disc;draft.disc=q.disc;refresh()};
+  closeEd();refresh();toast(i>=0?'Questão atualizada':'Questão salva')};
+
+/* ---------- minhas questões ---------- */
 let confirmDel=null;
-function bank(){const s=$('#f-q').value.toLowerCase(),fd=$('#f-disc').value,ft=$('#f-tipo').value,fn=$('#f-niv').value,inP=new Set(st.prova.items.map(x=>x.id));
-  const qs=st.qs.filter(q=>(!s||(q.enun+' '+q.top).toLowerCase().includes(s))&&(!fd||q.disc===fd)&&(!ft||q.tipo===ft)&&(!fn||q.niv===fn));
+function altsHTML(q){if(q.tipo==='me')return`<div class="alts">${q.alts.map((a,k)=>`<span><b class="${a.ok?'c':''}">${L[k]}</b>${tx(a.t)}</span>`).join('')}</div>`;
+  if(q.tipo==='vf')return`<div class="alts col">${q.vf.map(x=>`<span><b class="c">${x.v?'V':'F'}</b>${tx(x.t)}</span>`).join('')}</div>`;
+  if(q.tipo==='num')return`<p class="hint">Resposta: <code>${esc(q.form)}</code>${q.un?' '+esc(q.un):''} · tolerância ${esc(q.tol)}%</p>`;return''}
+function qCard(q,acts){return`<article class="card ${st.prova.items.some(x=>x.id===q.id)?'in':''}" data-id="${esc(q.id)}"><div class="meta"><i class="t">${TIP[q.tipo]}</i>${q.disc?`<i>${esc(q.disc)}</i>`:''}${q.per?`<i>${esc(q.per)}</i>`:''}${q.top?`<i>${esc(q.top)}</i>`:''}<i>${NIV[q.niv]||''}</i><i>${fmtPts(q.pts||1)}</i>${q.fonte?`<i>${esc(q.fonte)}</i>`:''}${q.warn?`<i class="w" title="${esc(q.warn.join('; '))}">Revisar: ${esc(q.warn[0])}${q.warn.length>1?' (+'+(q.warn.length-1)+')':''}</i>`:''}</div><div class="tx">${tx(q.enun)}</div>${q.img?`<img class="thumb" src="${esc(q.img)}" alt="Figura">`:''}${altsHTML(q)}<div class="btns">${acts}</div></article>`}
+function bank(){const s=$('#f-q').value.toLowerCase(),f={disc:$('#f-disc').value,per:$('#f-per').value,top:$('#f-top').value,niv:$('#f-niv').value,tipo:$('#f-tipo').value},w=$('#f-w').checked,inP=new Set(st.prova.items.map(x=>x.id));
+  const qs=st.qs.filter(q=>(!s||(q.enun+' '+(q.top||'')+' '+(q.fonte||'')).toLowerCase().includes(s))&&Object.entries(f).every(([k,v])=>!v||q[k]===v)&&(!w||q.warn));
+  $('#cnt').textContent=st.qs.length?(qs.length===st.qs.length?qs.length+' questões.':qs.length+' de '+st.qs.length+' questões.')+(st.qs.some(q=>q.warn)?' '+st.qs.filter(q=>q.warn).length+' marcadas para revisão.':''):'';
   const el=$('#list');
-  el.innerHTML=qs.length?qs.map(q=>`<article class="card ${inP.has(q.id)?'in':''}" data-id="${esc(q.id)}"><div class="meta"><i class="t">${TIP[q.tipo]}</i><i>${NIV[q.niv]||''}</i>${q.disc?`<i>${esc(q.disc)}</i>`:''}${q.top?`<i>${esc(q.top)}</i>`:''}<i>${fmtPts(q.pts||1)}</i></div><div class="tx">${tx(q.enun)}</div>
-    <div class="btns"><button class="btn sm ${inP.has(q.id)?'':'pri'}" data-a="tog">${inP.has(q.id)?'Tirar da prova':'Pôr na prova'}</button><button class="btn sm" data-a="ed">Editar</button><button class="btn sm" data-a="dup">Duplicar</button><button class="btn sm red" data-a="del">${confirmDel===q.id?'Confirmar exclusão':'Excluir'}</button></div></article>`).join(''):`<div class="empty">${st.qs.length?'Nenhuma questão corresponde aos filtros.':'O banco está vazio. Escreva uma questão ao lado ou importe de texto.'}</div>`;
+  el.innerHTML=!st.qs.length?`<div class="empty"><h3>Nenhuma questão ainda</h3><p>Traga provas antigas em Word ou PDF (várias de uma vez), cole um texto ou escreva a primeira questão.</p><div class="acts"><button class="btn" data-e="imp">Importar provas</button><button class="btn pri" data-e="nq">Escrever uma questão</button></div></div>`
+    :!qs.length?`<div class="empty"><h3>Nenhuma questão com esses filtros</h3><p>Ajuste a busca ou limpe os filtros.</p><div class="acts"><button class="btn" data-e="clr">Limpar filtros</button></div></div>`
+    :qs.map(q=>qCard(q,`<button class="btn sm ${inP.has(q.id)?'':'pri'}" data-a="tog">${inP.has(q.id)?'Tirar da prova':'Pôr na prova'}</button><button class="btn sm" data-a="ed">Editar</button><button class="btn sm" data-a="dup">Duplicar</button><button class="btn sm red" data-a="del">${confirmDel===q.id?'Confirmar exclusão':'Excluir'}</button>`)).join('');
   math(el)}
-$('#list').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('[data-id]').dataset.id,q=st.qs.find(x=>x.id===id),a=b.dataset.a;
+$('#list').addEventListener('click',e=>{const eb=e.target.closest('[data-e]');if(eb){const k=eb.dataset.e;if(k==='imp')importer();if(k==='nq')openEd();if(k==='clr'){['#f-q','#f-disc','#f-per','#f-top','#f-niv','#f-tipo'].forEach(s=>$(s).value='');$('#f-w').checked=false;bank()}return}
+  const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('[data-id]').dataset.id,q=st.qs.find(x=>x.id===id),a=b.dataset.a;
   if(a!=='del')confirmDel=null;
-  if(a==='tog'){const it=st.prova.items,i=it.findIndex(x=>x.id===id);if(i>=0)it.splice(i,1);else it.push({id,pts:q.pts||1})}
-  if(a==='ed'){loadEd(q);$('#ed').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(a==='tog'){const it=st.prova.items,i=it.findIndex(x=>x.id===id);if(i>=0)it.splice(i,1);else{it.push({id,pts:q.pts||1});toast('Questão posta na prova ('+it.length+')')}}
+  if(a==='ed'){openEd(q);return}
   if(a==='dup'){const c=JSON.parse(JSON.stringify(q));c.id=uid();st.qs.splice(st.qs.indexOf(q)+1,0,c);toast('Questão duplicada')}
-  if(a==='del'){if(confirmDel!==id){confirmDel=id;bank();return}st.qs=st.qs.filter(x=>x.id!==id);st.prova.items=st.prova.items.filter(x=>x.id!==id);confirmDel=null;if(edit===id)loadEd(blank())}
+  if(a==='del'){if(confirmDel!==id){confirmDel=id;bank();return}st.qs=st.qs.filter(x=>x.id!==id);st.prova.items=st.prova.items.filter(x=>x.id!==id);confirmDel=null}
   refresh()});
-['#f-q','#f-disc','#f-tipo','#f-niv'].forEach(s=>$(s).addEventListener('input',bank));
+['#f-q','#f-disc','#f-per','#f-top','#f-niv','#f-tipo','#f-w'].forEach(s=>$(s).addEventListener('input',bank));
+$('#nq').onclick=()=>openEd();
+$('#imp').onclick=()=>importer();
+
+/* ---------- banco de exemplos ---------- */
+function exemplos(){const ids=new Set(st.qs.map(q=>q.id)),el=$('#exl');
+  el.innerHTML=sampleQs().map(q=>qCard(q,ids.has(q.id)?`<button class="btn sm" disabled>Já está em Minhas questões</button><button class="btn sm pri" data-x="put">Pôr na prova</button>`:`<button class="btn sm pri" data-x="put">Pôr na prova</button><button class="btn sm" data-x="cp">Copiar para minhas questões</button>`)).join('');math(el)}
+$('#exl').addEventListener('click',e=>{const b=e.target.closest('button[data-x]');if(!b)return;const id=b.closest('[data-id]').dataset.id,q=sampleQs().find(x=>x.id===id);
+  if(!st.qs.some(x=>x.id===id))st.qs.push(q);if(b.dataset.x==='put'&&!st.prova.items.some(x=>x.id===id))st.prova.items.push({id,pts:q.pts});refresh();toast(b.dataset.x==='put'?'Questão posta na prova':'Copiada para Minhas questões')});
+$('#ex-all').onclick=()=>{const ids=new Set(st.qs.map(q=>q.id)),add=sampleQs().filter(q=>!ids.has(q.id));st.qs.push(...add);refresh();toast(add.length?add.length+' exemplos copiados':'Todos os exemplos já estão em Minhas questões')};
+
+/* ---------- minhas provas ---------- */
+st.saved=st.saved||[];
+let confirmSv=null;
+const stamp=()=>{const d=new Date();return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+$('#sv').onclick=()=>{const p=st.prova,nome=(p.h.tit||'Avaliação')+(p.h.turma?' · '+p.h.turma:'');let s=p.sid&&st.saved.find(x=>x.id===p.sid);
+  if(!s){s={id:uid()};st.saved.unshift(s);p.sid=s.id}Object.assign(s,{nome,at:stamp(),prova:JSON.parse(JSON.stringify(p))});save();saved();toast('Prova salva em Minhas provas')};
+$('#np').onclick=()=>{const h=st.prova.h;st.prova={h:{inst:h.inst,disc:h.disc,prof:h.prof,tit:'Nova avaliação',turma:'',data:today(),dur:h.dur,ins:h.ins},items:[],o:{...st.prova.o}};save();prova();refresh();location.hash='#prova'};
+function saved(){const el=$('#svl');
+  el.innerHTML=st.saved.length?`<div class="saved">${st.saved.map(s=>`<article class="card" data-s="${esc(s.id)}"><h3>${esc(s.nome)}</h3><div class="meta"><i>${s.prova.items.length} questões</i><i>${+s.prova.o.ver>1?s.prova.o.ver+' versões':'Versão única'}</i>${s.prova.h.data?`<i>${esc(s.prova.h.data.split('-').reverse().join('/'))}</i>`:''}</div><p class="hint">Salva em ${esc(s.at)}${st.prova.sid===s.id?' · aberta agora':''}</p><div class="btns"><button class="btn sm pri" data-v="open">Abrir</button><button class="btn sm" data-v="dup">Duplicar</button><button class="btn sm red" data-v="del">${confirmSv===s.id?'Confirmar exclusão':'Excluir'}</button></div></article>`).join('')}</div>`
+    :`<div class="empty"><h3>Nenhuma prova salva</h3><p>Monte uma prova e use “Salvar em Minhas provas” para guardá-la aqui.</p><div class="acts"><a class="btn pri" href="#prova" style="display:inline-flex;align-items:center;text-decoration:none">Ir para Montar prova</a></div></div>`}
+$('#svl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const id=b.closest('[data-s]').dataset.s,s=st.saved.find(x=>x.id===id),v=b.dataset.v;
+  if(v!=='del')confirmSv=null;
+  if(v==='open'){st.prova=JSON.parse(JSON.stringify(s.prova));st.prova.sid=id;save();prova();refresh();location.hash='#prova';return}
+  if(v==='dup'){const c=JSON.parse(JSON.stringify(s));c.id=uid();c.nome+=' (cópia)';c.prova.sid=c.id;c.at=stamp();st.saved.splice(st.saved.indexOf(s)+1,0,c)}
+  if(v==='del'){if(confirmSv!==id){confirmSv=id;saved();return}st.saved=st.saved.filter(x=>x.id!==id);if(st.prova.sid===id)delete st.prova.sid;confirmSv=null}
+  save();saved()});
+
+/* ---------- importação: Word, PDF, texto ---------- */
+const CDN='https://cdnjs.cloudflare.com/ajax/libs/';
+const LIBS={mammoth:[CDN+'mammoth/1.6.0/mammoth.browser.min.js'],pdf:[CDN+'pdf.js/3.11.174/pdf.min.js',CDN+'pdf.js/3.11.174/pdf.worker.min.js']};
+const loaded={};
+function lib(n){if(n==='pdf'&&window.pdfjsLib&&window.pdfjsWorker||n==='mammoth'&&window.mammoth)return Promise.resolve();return loaded[n]||=LIBS[n].reduce((p,src)=>p.then(()=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete loaded[n];ko(Error('não foi possível carregar a biblioteca '+src.split('/').pop()))};document.head.append(s)})),Promise.resolve())}
+const QRE=/^\s*(quest[ãa]o\s*)?(\d{1,3})\s*([).:–-])?\s*(.*)$/i;
+function isQStart(ln){const m=ln.match(QRE);if(!m)return null;if(!m[1]&&!m[3])return null;if(!m[1]&&m[3]&&!/\S/.test(m[4])&&m[3]!==')')return null;return{n:+m[2],rest:m[4]||''}}
+async function docxText(buf,imgs){await lib('mammoth');
+  const r=await mammoth.convertToHtml({arrayBuffer:buf},{convertImage:mammoth.images.imgElement(im=>im.read('base64').then(b=>({src:'data:'+im.contentType+';base64,'+b})))});
+  const doc=new DOMParser().parseFromString(r.value,'text/html'),out=[];let qn=0;
+  const inl=n=>{if(n.nodeType===3)return n.nodeValue;if(n.nodeType!==1)return'';const t=n.tagName;
+    if(t==='IMG'){imgs.push(n.getAttribute('src')||'');return' [[IMG:'+(imgs.length-1)+']] '}
+    if(t==='BR')return'\n';const c=[...n.childNodes].map(inl).join('');
+    if(t==='SUB')return c.trim()?',,'+c.trim()+',,':'';if(t==='SUP')return c.trim()?'^^'+c.trim()+'^^':'';return c};
+  const started=()=>qn>0||out.some(l=>isQStart(l));
+  const blk=(nodes,depth)=>{for(const c of nodes){const t=c.tagName;
+    if(t==='OL'||t==='UL'){const lis=[...c.children].filter(x=>x.tagName==='LI');
+      const letters=t==='OL'&&(depth>0||(lis.length>=2&&lis.length<=8&&lis.every(li=>li.textContent.length<180)&&started()));
+      lis.forEach((li,i)=>{const subs=[...li.children].filter(x=>x.tagName==='OL'||x.tagName==='UL'),cl=li.cloneNode(true);cl.querySelectorAll('ol,ul').forEach(x=>x.remove());
+        out.push((t==='UL'?'- ':letters?L[i].toLowerCase()+') ':(++qn)+') ')+inl(cl).trim());blk(subs,depth+1)})}
+    else if(t==='TABLE')c.querySelectorAll('tr').forEach(tr=>out.push([...tr.children].map(td=>inl(td).trim()).join(' | ')));
+    else out.push(...inl(c).split('\n'))}};
+  blk([...doc.body.children],0);return out.join('\n')}
+async function pdfText(buf){await lib('pdf');const pdf=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise,out=[];
+  for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p),vw=pg.getViewport({scale:1}),tc=await pg.getTextContent();
+    const it=tc.items.filter(i=>typeof i.str==='string'&&i.str.length).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],h:Math.hypot(i.transform[2],i.transform[3])||i.height||10,w:i.width||0}));
+    const mid=vw.width/2,n=it.length||1,cross=it.filter(i=>i.x<mid-6&&i.x+i.w>mid+6).length;
+    const two=it.length>30&&cross/n<.05&&it.filter(i=>i.x>=mid).length/n>.2&&it.filter(i=>i.x<mid).length/n>.2;
+    for(const col of two?[it.filter(i=>i.x<mid),it.filter(i=>i.x>=mid)]:[it])out.push(...pdfLines(col))}
+  return out.join('\n')}
+function pdfLines(items){items.sort((a,b)=>b.y-a.y||a.x-b.x);const rows=[];
+  for(const i of items){const r=rows.find(r=>Math.abs(r.y-i.y)<=Math.max(2.5,Math.min(r.h,i.h)*.5));if(r){r.it.push(i);if(i.h>r.h*1.05){r.h=i.h;r.y=i.y}}else rows.push({y:i.y,h:i.h,it:[i]})}
+  rows.sort((a,b)=>b.y-a.y);
+  return rows.map(r=>{r.it.sort((a,b)=>a.x-b.x);let s='',pv=null;
+    for(const i of r.it){let t=i.s;const small=i.h<r.h*.85,dy=i.y-r.y;
+      if(small&&t.trim()&&dy<-.8)t=',,'+t.trim()+',,';else if(small&&t.trim()&&dy>.8)t='^^'+t.trim()+'^^';
+      if(pv&&i.x-(pv.x+pv.w)>r.h*.18&&!/\s$/.test(s)&&!/^\s/.test(t)&&!/^,,|^\^\^/.test(t))s+=' ';s+=t;pv=i}
+    return s.replace(/\s+$/,'')})}
+function joinLine(arr,ln){const t=ln.trim();if(!t){if(arr.length&&arr[arr.length-1]!=='')arr.push('');return}
+  const last=arr.length?arr[arr.length-1]:'';if(last&&!/[.:;?!)\]]$/.test(last)&&/^[a-zà-ú(,$\d]/.test(t)&&!/^-\s/.test(t))arr[arr.length-1]=last+' '+t;else arr.push(t)}
+function parseText(s,fonte){
+  const lines=s.replace(/\r/g,'').replace(/\u00a0/g,' ').split('\n'),qs=[],key={};let cur=null,gab=false;
+  const fin=()=>{if(cur)qs.push(cur);cur=null};
+  for(let i=0;i<lines.length;i++){const ln=lines[i];let m;
+    if(m=ln.match(/^\s*(?:resposta|gabarito|resp\.?)\s*:\s*([a-h])\s*\)?\s*$/i)){if(cur){cur.resp=m[1].toUpperCase();continue}}
+    if(m=ln.match(/^\s*(?:resposta|resposta esperada)\s*:\s*(.+)$/i)){if(cur){cur.dresp=m[1].trim();continue}}
+    if(/^\s*(gabarito|respostas)\b/i.test(ln)){fin();gab=true}
+    if(gab){for(const k of ln.matchAll(/(\d{1,3})\s*[-–.):]?\s*([A-Ea-e])(?![a-z])/g))key[+k[1]]=k[2].toUpperCase();continue}
+    if(m=ln.match(/^\s*n[ií]vel\s*:\s*(f|m|d)/i)){if(cur)cur.niv=m[1].toLowerCase();continue}
+    const qs0=isQStart(ln);
+    if(qs0&&(!cur||qs0.n===cur.n+1||/quest/i.test(ln)||cur.alts.length>=2||cur.vf.length)){fin();cur={n:qs0.n,enun:[],alts:[],vf:[],resp:'',niv:''};feed(qs0.rest,i);continue}
+    if(cur)feed(ln,i)}
+  function seqAhead(i){let need='B',gap=0;for(let j=i+1;j<Math.min(lines.length,i+40);j++){const m=lines[j].match(/^\s*\(?([A-E])[\s)]\s*\S/);
+      if(m){if(m[1]===need){need=String.fromCharCode(need.charCodeAt(0)+1);gap=0;if(need>'C')return true}else if(m[1]==='A')return false;else if(++gap>3)return false}else if(lines[j].trim()&&++gap>3)return false}return false}
+  function feed(ln,i){let m;
+    const pieces=(ln.match(/(?:^|\s)\*?\(?[a-h]\)\s/gi)||[]).length>=2?ln.split(/\s(?=\*?\(?[a-h]\)\s)/i):[ln];
+    for(const pc of pieces){const e2=L[cur.alts.length];
+      if(e2&&((m=pc.match(/^\s*(\*?)\s*\(?([a-hA-H])\s*\)\s*(\*?)\s*(.*)$/))||(m=pc.match(/^\s*(\*?)\s*([a-hA-H])\s*[.–-]\s+(\*?)\s*(.*)$/)))&&m[2].toUpperCase()===e2){cur.alts.push({t:m[4].trim(),ok:m[1]||m[3]?1:0});continue}
+      if(e2&&(m=pc.match(/^\s*([A-E])\s+(\S.*)$/))&&m[1]===e2&&pc.trim().length<240&&(e2!=='A'||seqAhead(i))){cur.alts.push({t:m[2].trim(),ok:0});continue}
+      if(m=pc.match(/^\s*\(\s*([VvFfCcEe]?)\s*\)\s*(.+)$/)){cur.vf.push({t:m[2].trim(),v:/[vc]/i.test(m[1])?1:0,raw:m[1]});continue}
+      if(cur.alts.length&&pc.trim()){const a=cur.alts[cur.alts.length-1];a.t+=(a.t?' ':'')+pc.trim();continue}
+      if(cur.vf.length&&pc.trim()){cur.vf[cur.vf.length-1].t+=' '+pc.trim();continue}
+      joinLine(cur.enun,pc)}}
+  fin();
+  return qs.map(c=>{const enun=c.enun.join('\n').replace(/\n{3,}/g,'\n\n').trim(),base={id:uid(),niv:c.niv||'',pts:1,enun,fonte:fonte+' · Q'+c.n,_n:c.n};
+    if(c.alts.length>=2){const r=c.resp||key[c.n];if(r)c.alts.forEach((a,k)=>a.ok=L[k]===r?1:0);return{...base,tipo:'me',alts:c.alts.map(a=>({t:a.t,ok:a.ok?1:undefined}))}}
+    if(c.vf.length)return{...base,tipo:'vf',vf:c.vf.map(x=>({t:x.t,v:x.v})),_vfraw:c.vf.some(x=>!x.raw)};
+    return{...base,tipo:'disc',linhas:6,resp:c.dresp||''}})}
+function attachImgs(q,imgs){const re=/\s*\[\[IMG:(\d+)\]\]\s*/g,found=[];const strip=t=>t.replace(re,(m,k)=>{found.push(imgs[+k]);return'\n'}).replace(/\n{2,}/g,'\n').trim();
+  q.enun=strip(q.enun);let inAlt=false;if(q.alts)q.alts.forEach(a=>{const b=a.t;a.t=strip(a.t);if(a.t!==b)inAlt=true});
+  if(found.length)q.img=found[0];q._imgx=found.length>1||inAlt;return q}
+function flags(q){const f=[],all=q.enun+' '+(q.alts||[]).map(a=>a.t).join(' ')+' '+(q.vf||[]).map(a=>a.t).join(' ');
+  if(/[A-Z][a-z]?\d*CI(?![a-z])|\bCI-|\bHCI\b/.test(all))f.push('“CI” provavelmente é “Cl” (cloro)');
+  if(/\b\d*H,[0O]\b|[A-Z][a-z]?,\s?\d?H,[0O]|\b[A-Z][a-z]?[,.][0O]\b/.test(all))f.push('fórmula com vírgula ou subscrito perdido (ex.: H,0 → H2O)');
+  if(/\b(?:H2|C|S|N|Si|Ti|Mn)0\d?\b/.test(all))f.push('zero no lugar da letra O em fórmula');
+  if(/[\uFFFD\u0000-\u0008]/.test(all))f.push('caracteres ilegíveis');
+  if(/\b(figura|gráfico|grafico|imagem|esquema|ilustra|estrutura abaixo|tabela)/i.test(all)&&!q.img)f.push('cita figura ou tabela que não veio na importação');
+  if(q._imgx)f.push('mais de uma figura; só a primeira foi mantida');
+  if(q.tipo==='me'&&!q.alts.some(a=>a.ok))f.push('sem alternativa correta definida');
+  if(q.tipo==='me'&&q.alts.length<4)f.push('só '+q.alts.length+' alternativas reconhecidas');
+  if(q.tipo==='vf'&&q._vfraw)f.push('itens V ou F sem gabarito');
+  if(q.enun.length<15)f.push('enunciado muito curto');
+  return f}
+function fixCl(s){return s.replace(/([A-Z][a-z]?\d*)CI(?![a-z])/g,'$1Cl').replace(/\bCI-/g,'Cl-').replace(/\bHCI\b/g,'HCl')}
+
+let pend=[],runLog=[];
+function importer(){modal('Importar questões',`<div class="drop" id="drop"><b>Arraste aqui as provas</b><p class="hint" style="margin:4px 0 12px">Word (.docx), PDF ou texto (.txt). Pode selecionar vários arquivos de uma vez.</p><button class="btn pri" id="pick">Escolher arquivos</button><input type="file" id="files" multiple accept=".docx,.pdf,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden></div>
+  <ul class="log" id="log"></ul>
+  <details class="how"><summary>Como as questões são reconhecidas</summary><p class="hint">Cada questão começa com número (1), 2., Questão 3, QUESTÃO 91). Alternativas: a) b) c), (A) (B) ou, no padrão ENEM, A, B, C no início da linha. A correta pode vir marcada com *, numa linha “Resposta: c” ou num gabarito ao final do arquivo (“Gabarito: 1-A 2-C …”). Itens (V)/(F) ou (C)/(E) viram questões de verdadeiro ou falso; o restante vira discursiva. Subscritos e sobrescritos do Word são preservados; no PDF são inferidos pela posição do texto. Nada é salvo antes da revisão.</p></details>
+  <div class="btns"><button class="btn" id="paste">Colar texto</button><button class="btn" id="json">Abrir backup .json</button></div>`,[['Fechar',close]]);
+  const fi=$('#files'),dz=$('#drop');$('#pick').onclick=()=>fi.click();fi.onchange=()=>run([...fi.files]);
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add('ov')};dz.ondragleave=()=>dz.classList.remove('ov');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('ov');run([...e.dataTransfer.files])};
+  $('#paste').onclick=pasteBox;$('#json').onclick=()=>$('#imp-f').click()}
+async function run(files){if(!files.length)return;const log=$('#log');pend=[];runLog=[];log.innerHTML='';
+  for(const f of files){const li=document.createElement('li');li.textContent=f.name+': lendo…';log.append(li);
+    try{const ext=(f.name.split('.').pop()||'').toLowerCase(),imgs=[];let text;
+      if(ext==='docx')text=await docxText(await f.arrayBuffer(),imgs);else if(ext==='pdf')text=await pdfText(await f.arrayBuffer());else if(['txt','md'].includes(ext)||f.type.startsWith('text/'))text=await f.text();
+      else if(ext==='doc')throw Error('formato .doc antigo; salve como .docx no Word');else throw Error('formato não suportado');
+      const nm=f.name.replace(/\.[^.]+$/,''),qs=parseText(text,nm).map(q=>attachImgs(q,imgs));
+      for(const q of qs){const s=await (q.img?shrinkSrc(q.img,'image/png'):null);if(s)q.img=s;q._flags=flags(q);q._src=ext}
+      pend.push(...qs);li.textContent=f.name+': '+qs.length+' questões'+(qs.filter(q=>q._flags.length).length?', '+qs.filter(q=>q._flags.length).length+' com alerta':'');if(!qs.length)li.className='bad';runLog.push([li.textContent,li.className])}
+    catch(e){li.textContent=f.name+': '+(e.message||'erro na leitura');li.className='bad';runLog.push([li.textContent,'bad'])}}
+  if(pend.length)review()}
+function pasteBox(){modal('Colar texto de prova',`<textarea id="imp-x" style="min-height:240px;font-family:ui-monospace,monospace;font-size:14px" placeholder="1) Qual método é variacional?&#10;a) MP2&#10;*b) CISD&#10;c) CCSD(T)&#10;&#10;2) Julgue os itens.&#10;(V) A base 6-31G* contém funções de polarização.&#10;(F) DFT é exata com qualquer funcional.&#10;&#10;Gabarito: 1-B"></textarea>`,
+  [['Revisar questões',()=>{runLog=[];pend=parseText($('#imp-x').value,'Texto colado').map(q=>(q._flags=flags(q),q));if(!pend.length)return toast('Nenhuma questão reconhecida');review()}],['Voltar',importer]])}
+function review(){const nw=pend.filter(q=>q._flags.length).length,fixable=pend.filter(q=>/CI/.test(q._flags.join(''))).length;
+  modal('Revisar antes de importar',`<p style="margin:0 0 10px"><b>${pend.length} questões</b> encontradas${nw?`, <b class="wtx">${nw} com alerta</b>`:''}. ${runLog.length?`</p><ul class="log">${runLog.map(([t,c])=>`<li class="${c}">${esc(t)}</li>`).join('')}</ul><p style="margin:10px 0">`:''}Desmarque o que não quiser e corrija o texto aqui mesmo; as marcadas com alerta continuam sinalizadas em Minhas questões até você editá-las.</p>
+  <div class="row"><div><label for="r-disc">Área</label><input id="r-disc" list="dl-disc" value="${esc(lastMeta.disc||'')}"></div><div><label for="r-per">Período</label><input id="r-per" list="dl-per" value="${esc(lastMeta.per||'')}"></div><div><label for="r-top">Conteúdo</label><input id="r-top" list="dl-top" value="${esc(lastMeta.top||'')}"></div><div><label for="r-niv">Nível</label><select id="r-niv"><option value="f">Fácil</option><option value="m" selected>Médio</option><option value="d">Difícil</option></select></div></div>
+  <div class="btns">${fixable?`<button class="btn sm" id="r-fix">Trocar “CI” por “Cl” nas ${fixable} questões</button>`:''}<label class="chk" style="margin:0"><input type="checkbox" id="r-w"> Mostrar só as com alerta</label><label class="chk" style="margin:0"><input type="checkbox" id="r-all" checked> Selecionar todas</label></div>
+  <div id="rv"></div>`,[['Importar selecionadas',commit],['Voltar',importer]]);
+  drawRv();
+  $('#r-w').onchange=drawRv;$('#r-all').onchange=e=>{pend.forEach(q=>q._off=!e.target.checked);drawRv()};
+  $('#r-fix')?.addEventListener('click',()=>{pend.forEach(q=>{q.enun=fixCl(q.enun);(q.alts||[]).forEach(a=>a.t=fixCl(a.t));(q.vf||[]).forEach(a=>a.t=fixCl(a.t));q._flags=flags(q)});drawRv();toast('Correção aplicada; confira as fórmulas')});
+  $('#rv').oninput=e=>{const t=e.target,q=pend[+t.closest('[data-p]').dataset.p];if(!q)return;
+    if(t.dataset.f==='inc')q._off=!t.checked;else if(t.dataset.f==='enun')q.enun=t.value;else if(t.dataset.f==='alt')q.alts[+t.dataset.k].t=t.value;else if(t.dataset.f==='vf')q.vf[+t.dataset.k].t=t.value;else if(t.dataset.f==='tipo'){conv(q,t.value);drawRv();return}
+    q._flags=flags(q);const fl=t.closest('[data-p]').querySelector('.fl');if(fl)fl.innerHTML=flHTML(q)};
+  $('#rv').onclick=e=>{const b=e.target.closest('button[data-ok]');if(!b)return;const q=pend[+b.closest('[data-p]').dataset.p];q.alts.forEach((a,k)=>a.ok=k===+b.dataset.ok?1:undefined);q._flags=flags(q);drawRv()}}
+function conv(q,t){if(t===q.tipo)return;if(t==='me'&&!q.alts)q.alts=[{t:''},{t:''},{t:''},{t:''}];if(t==='vf'&&!q.vf)q.vf=[{t:'',v:1}];if(t==='disc'){q.linhas=q.linhas||6;q.resp=q.resp||''}q.tipo=t;q._flags=flags(q)}
+const flHTML=q=>q._flags.length?q._flags.map(x=>`<span>${esc(x)}</span>`).join(''):'<span class="ok">Sem alertas</span>';
+function drawRv(){const w=$('#r-w')?.checked;
+  $('#rv').innerHTML=pend.map((q,p)=>w&&!q._flags.length?'':`<div class="rvi ${q._off?'off':''}" data-p="${p}"><div class="rvh"><label class="chk" style="margin:0"><input type="checkbox" data-f="inc" ${q._off?'':'checked'}> <b>${esc(q.fonte)}</b></label><select data-f="tipo" aria-label="Tipo">${Object.entries({me:'Múltipla escolha',vf:'V ou F',disc:'Discursiva'}).map(([k,v])=>`<option value="${k}" ${q.tipo===k?'selected':''}>${v}</option>`).join('')}</select></div>
+    <div class="fl">${flHTML(q)}</div>
+    <textarea data-f="enun" aria-label="Enunciado">${esc(q.enun)}</textarea>${q.img?`<img class="thumb" src="${esc(q.img)}" alt="Figura importada">`:''}
+    ${q.tipo==='me'?q.alts.map((a,k)=>`<div class="alt"><button class="ok" data-ok="${k}" aria-pressed="${!!a.ok}" aria-label="Marcar ${L[k]} como correta">${L[k]}</button><input data-f="alt" data-k="${k}" value="${esc(a.t)}" aria-label="Alternativa ${L[k]}"><span></span></div>`).join(''):''}
+    ${q.tipo==='vf'?q.vf.map((a,k)=>`<div class="alt"><b style="width:34px;text-align:center">${a.v?'V':'F'}</b><input data-f="vf" data-k="${k}" value="${esc(a.t)}" aria-label="Item ${k+1}"><span></span></div>`).join(''):''}</div>`).join('')}
+function commit(){const m={disc:$('#r-disc').value.trim(),per:$('#r-per').value.trim(),top:$('#r-top').value.trim()},niv=$('#r-niv').value;lastMeta=m;
+  const take=pend.filter(q=>!q._off&&q.enun.trim());
+  const qs=take.map(q=>{const o={id:q.id,tipo:q.tipo,disc:m.disc,per:m.per,top:m.top,niv:q.niv||niv,pts:1,enun:q.enun,fonte:q.fonte};
+    if(q.img)o.img=q.img;if(q.tipo==='me')o.alts=q.alts.filter(a=>a.t.trim());if(q.tipo==='vf')o.vf=q.vf.filter(a=>a.t.trim());if(q.tipo==='disc'){o.linhas=q.linhas||6;o.resp=q.resp||''}
+    const f=flags({...o,_imgx:q._imgx,_vfraw:q._vfraw});if(f.length)o.warn=f;return o});
+  st.qs.unshift(...qs);pend=[];close();location.hash='#questoes';refresh();toast(qs.length+' questões importadas'+(qs.filter(q=>q.warn).length?'; '+qs.filter(q=>q.warn).length+' para revisar':''))}
 
 /* ---------- rotas ---------- */
-function route(){const v=location.hash==='#banco'?'banco':'prova';$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.id==='t-'+v))}
+const VIEWS=['questoes','exemplos','prova','provas'];
+function route(){let v=location.hash.slice(1);if(v==='banco')v='questoes';if(!VIEWS.includes(v))v='questoes';
+  $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.id==='t-'+v));
+  if(v==='exemplos')exemplos();if(v==='provas')saved();if(v==='prova')sheet()}
 addEventListener('hashchange',route);
-lists();prova();loadEd(blank());bank();route();
-if(!window.renderMathInElement)addEventListener('load',()=>{sheet();bank();prev()});
+lists();prova();bank();route();draft=blank();
+if(!window.renderMathInElement)addEventListener('load',()=>{sheet();bank()});
 }
 </script>
 </body>
