@@ -19,3 +19,14 @@ Abra `index.html` no navegador ou publique pelo GitHub Pages (Settings → Pages
 - Matemática: `$...$` e `$$...$$` (KaTeX)
 - Química: `$\ce{N2O4 <=> 2 NO2}$`, unidades: `$\pu{kJ mol-1}$` (mhchem)
 - Variáveis em questões numéricas: `[[m]]` no enunciado; `m = 2.0 .. 20.0 passo 0.5`; fórmula `m/16.04*44.01`
+
+## Login com Google e banco no Google Drive
+
+Com `CLIENT_ID` preenchido em `index.html`, o site abre numa tela de entrada e só mostra o editor depois do login com Google. Os dados (`st`) ficam no arquivo `elaborador-provas.json` do Drive da conta que entrou (escopo `drive.file`: o site vê apenas os arquivos que ele mesmo criou). O `localStorage` funciona como cache; cada alteração é enviada ao Drive cerca de 1,5 s depois.
+
+- Ao entrar num navegador que ainda não foi vinculado ao arquivo do Drive, a cópia do Drive prevalece; a cópia local anterior fica em `elaborador-provas.v1.bak`.
+- Num navegador já vinculado, prevalece a cópia mais recente (`st.upd`).
+- "Sair" revoga o token e apaga a cópia local deste navegador.
+- Quem pode entrar é controlado no Google Cloud: tela de consentimento "Em teste", com a lista de usuários de teste.
+
+Com `CLIENT_ID` vazio, o site funciona em modo local, sem login.
