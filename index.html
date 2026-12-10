@@ -85,7 +85,7 @@ label{display:block;font-size:14px;font-weight:700;color:var(--mut);margin:14px 
 .pnl h2{font-size:17px;font-weight:800;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .pnl h2 span{font-size:13px;font-weight:500;color:var(--mut)}
 .sel{list-style:none;margin:8px 0 0;padding:0}
-.sel li{display:grid;grid-template-columns:28px minmax(0,1fr) 76px auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}
+.sel li{display:grid;grid-template-columns:28px minmax(0,1fr) auto 76px auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}
 .sel .n{font-weight:800;color:var(--gr)}
 .sel .s{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sel input{min-height:36px;padding:4px 8px;font-size:15px;text-align:right}
@@ -100,19 +100,22 @@ label{display:block;font-size:14px;font-weight:700;color:var(--mut);margin:14px 
 .saved .card h3{margin:0 0 4px;font-size:18px}
 .dtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .dtop select{width:auto}
-.paper{background:#fff;color:#111;width:100%;max-width:820px;margin:0 auto;padding:clamp(18px,5vw,56px);box-shadow:0 1px 0 #0002,0 12px 30px -12px #0004;font:var(--fs,11pt)/1.45 'Source Serif 4',Georgia,serif;color-scheme:light}
+.paper{-webkit-print-color-adjust:exact;print-color-adjust:exact;overflow-wrap:anywhere;hyphens:auto;background:#fff;color:#111;width:100%;max-width:820px;margin:0 auto;padding:clamp(18px,5vw,56px);box-shadow:0 1px 0 #0002,0 12px 30px -12px #0004;font:var(--fs,11pt)/1.45 'Source Serif 4',Georgia,serif;color-scheme:light}
 .paper+.paper{margin-top:24px}
 .hd{border:1.5px solid #111;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));font-family:Archivo,sans-serif;font-size:.9em}
-.hd>div{border-right:1px solid #111;border-bottom:1px solid #111;padding:4px 8px;min-height:2.4em}
-.hd>div:nth-child(6n){border-right:0}
-.hd .w2{grid-column:span 2}.hd .w3{grid-column:span 3}.hd .w4{grid-column:span 4}.hd .w6{grid-column:span 6;border-right:0}
+.hd>div{border-right:1px solid #111;border-bottom:1px solid #111;padding:2px 7px;min-height:2.15em;line-height:1.25}
+.hd>div:last-child,.hd>div.lr{border-bottom:0}
+.paper .katex{font-size:1.05em}
+.hd>div.re{border-right:0}
+.hd{grid-template-columns:repeat(12,minmax(0,1fr))}.hd .w2{grid-column:span 2}.hd .w3{grid-column:span 3}.hd .w4{grid-column:span 4}.hd .w5{grid-column:span 5}.hd .w6{grid-column:span 6}.hd .w7{grid-column:span 7}.hd .w12{grid-column:span 12;border-right:0}
 .hd small{display:block;font-size:.72em;color:#555;text-transform:none}
-.hd .ttl{grid-column:span 6;border-right:0;font-weight:800;font-stretch:112%;font-size:1.25em;display:flex;justify-content:space-between;align-items:center}
-.hd .ttl em{font-style:normal;background:#111;color:#fff;padding:0 10px}
-.ins{margin:10px 0 4px;font-size:.92em;white-space:pre-line}
-.qs{margin-top:14px}
+.hd .ttl{grid-column:span 12;border-right:0;font-weight:800;font-stretch:112%;font-size:1.2em;display:flex;justify-content:space-between;align-items:center;min-height:0;padding:3px 8px}
+.hd .ttl em{font-style:normal;border:2px solid #111;padding:0 10px;font-size:1.05em}
+.ins{margin:6px 0 0;font-size:.9em;white-space:pre-line}
+.qs{margin-top:8px}
 .qs.c2{column-count:2;column-gap:28px;column-rule:1px solid #ccc}
-.q{break-inside:avoid;margin:0 0 1.1em}
+.q{margin:0 0 1em}
+.q .h{break-after:avoid}.q ol li,.q img,.q .box{break-inside:avoid}
 .q .h{font-family:Archivo,sans-serif;font-weight:800}
 .q .h span{font-weight:500;color:#555;font-size:.85em}
 .q ol{margin:.35em 0 0;padding-left:2em;list-style:none}
@@ -126,7 +129,11 @@ label{display:block;font-size:14px;font-weight:700;color:var(--mut);margin:14px 
 .pk input{width:22px;height:22px;margin-top:2px;accent-color:var(--gr)}.pk .meta{margin-bottom:6px}.pk .tx{display:block;font-family:'Source Serif 4',Georgia,serif;max-height:6em;overflow:hidden}
 .q .box{border:1px solid #999;min-height:2.2em;margin-top:.4em;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;color:#555}
 .q img{max-width:100%;max-height:420px;display:block;margin:.4em auto}
-.card-r{border:1.5px solid #111;margin-top:14px;padding:8px 12px;font-family:Archivo,sans-serif;break-inside:avoid}
+.qs.c2 .q img{max-height:300px}
+.card-r{border:1.5px solid #111;margin-top:8px;padding:6px 10px;font-family:Archivo,sans-serif;break-inside:avoid}
+.card-r h3{display:flex;justify-content:space-between;align-items:center}.card-r h3 em{font-style:normal;border:2px solid #111;padding:0 10px;font-size:1.3em}
+.omrw{margin-top:8px;break-inside:avoid}.omrw svg{display:block;width:100%;height:auto}.omrw p{font:10px Archivo,sans-serif;color:#555;margin:3px 0 0}
+.sel select{min-height:36px;padding:2px 6px;font-size:13px;width:auto}
 .card-r h3{margin:0 0 6px;font-size:1em}
 .card-r .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 16px}
 .card-r .g div{display:flex;gap:5px;align-items:center;font-size:.9em}
@@ -305,7 +312,7 @@ a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(
       <h2><span><span class="stp">3</span> Versões e folha de respostas</span></h2>
       <div class="row">
         <div><label for="o-ver">Versões</label><select id="o-ver" data-o="ver"><option value="1">Uma só</option><option value="2">A e B</option><option value="3">A a C</option><option value="4">A a D</option></select></div>
-        <div><label for="o-card">Folha de respostas</label><select id="o-card" data-o="card"><option value="qr">Com QR code, para correção</option><option value="top">Cartão simples no início</option><option value="none">Não incluir</option></select></div>
+        <div><label for="o-card">Folha de respostas</label><select id="o-card" data-o="card"><option value="qr">Cartão com QR code (correção pela câmera)</option><option value="top">Cartão simples, sem QR code</option><option value="none">Sem cartão-resposta</option></select></div>
       </div>
       <label class="chk"><input type="checkbox" data-o="shq"> Embaralhar a ordem das questões</label>
       <label class="chk"><input type="checkbox" data-o="sha"> Embaralhar alternativas</label>
@@ -328,7 +335,7 @@ a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(
         <button class="btn" id="tex">LaTeX (.tex)</button>
         <button class="btn" id="bk">Backup (.json)</button>
       </div>
-      <p class="hint">Na janela de impressão, escolha “Salvar como PDF”. Cada versão sai com a sua folha de respostas; o QR code identifica a prova e a versão, e a correção usa o gabarito certo automaticamente.</p>
+      <p class="hint">Na janela de impressão, escolha “Salvar como PDF”. Cada versão sai com o cartão-resposta logo depois do cabeçalho. Com QR code, a câmera identifica a prova e a versão e usa o gabarito certo; sem QR, a versão aparece em destaque no cartão. Na lista de questões acima, escolha o formato de cada objetiva nesta prova: Objetiva, Objetiva + cálculos ou Discursiva.</p>
     </div>
   </div>
   <div class="desk">
@@ -527,7 +534,7 @@ function build(L0){
   let items=p.items.map(it=>({it,q:st.qs.find(q=>q.id===it.id)})).filter(x=>x.q);
   if(o.shq)items=shuf(items,r);
   return items.map(({it,q},i)=>{
-    const z={q,n:i+1,pts:+it.pts||0,enun:q.enun};
+    const z={q,n:i+1,pts:+it.pts||0,enun:q.enun,fmt:q.tipo==='me'?(it.fmt||'obj'):''};
     if(q.tipo==='me'){const idx=q.alts.map((_,k)=>k);const ord=o.sha?shuf(idx,r):idx;z.alts=ord.map(k=>q.alts[k]);z.ans=L[z.alts.findIndex(a=>a.ok)]||'—'}
     if(q.tipo==='vf'){z.vf=o.sha?shuf(q.vf,r):q.vf;z.ans=z.vf.map(x=>x.v?'V':'F').join(' ')}
     if(q.tipo==='num'){const{vars}=parseVars(q.vars);const v=draw(vars,r);z.enun=subst(q.enun,v);
@@ -540,23 +547,22 @@ function build(L0){
 function headHTML(h,v,tot){const dt=h.data?h.data.split('-').reverse().join('/'):'';
   return`<div class="hd">
   <div class="ttl"><span>${esc(h.tit||'Avaliação')}</span>${v?`<em>Versão ${v}</em>`:''}</div>
-  <div class="w6"><small>Instituição</small>${esc(h.inst)}</div>
-  <div class="w3"><small>Disciplina</small>${esc(h.disc)}</div><div class="w3"><small>Docente</small>${esc(h.prof)}</div>
-  <div class="w2"><small>Turma</small>${esc(h.turma)}</div><div class="w2"><small>Data</small>${esc(dt)}</div><div class="w2"><small>Duração</small>${esc(h.dur)}</div>
-  <div class="w4"><small>Nome</small></div><div class="w2"><small>Matrícula</small></div>
-  <div class="w4"><small>Valor da avaliação</small>${fmtPts(tot)}</div><div class="w2"><small>Nota</small></div></div>`}
+  <div class="w5"><small>Instituição</small>${esc(h.inst)}</div><div class="w3"><small>Disciplina</small>${esc(h.disc)}</div><div class="w4 re"><small>Docente</small>${esc(h.prof)}</div>
+  <div class="w3"><small>Turma</small>${esc(h.turma)}</div><div class="w3"><small>Data</small>${esc(dt)}</div><div class="w3"><small>Duração</small>${esc(h.dur)}</div><div class="w3 re"><small>Valor</small>${fmtPts(tot)}</div>
+  <div class="w7 lr"><small>Nome</small></div><div class="w3 lr"><small>Matrícula</small></div><div class="w2 re lr"><small>Nota</small></div></div>`}
 const fmtPts=x=>(+x).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2})+' pt';
 function qHTML(z,an){const q=z.q;let b='';
-  if(q.tipo==='me')b=`<ol>${z.alts.map((a,k)=>`<li${an&&a.ok?' class="rk"':''}><b>(${L[k].toLowerCase()})</b> ${tx(a.t)}${an&&a.ok?' <span class="ck">✓ correta</span>':''}</li>`).join('')}</ol>`+(q.calc>0&&!an?`<div class="calc" style="height:${(+q.calc)*1.6}em">Espaço para cálculos</div>`:'');
+  if(q.tipo==='me'&&z.fmt==='disc')b=an?`<div class="box ans" style="display:block;padding:6px 10px"><b>Resposta esperada:</b> ${tx((z.alts.find(a=>a.ok)||{}).t||'—')}</div>`:'<div class="ln"></div>'.repeat(Math.max(3,+q.linhas||5));
+  else if(q.tipo==='me')b=`<ol>${z.alts.map((a,k)=>`<li${an&&a.ok?' class="rk"':''}><b>(${L[k].toLowerCase()})</b> ${tx(a.t)}${an&&a.ok?' <span class="ck">✓ correta</span>':''}</li>`).join('')}</ol>`+(z.fmt==='calc'&&!an?`<div class="calc" style="height:${(+q.calc||6)*1.6}em">Espaço para cálculos</div>`:'');
   if(q.tipo==='vf')b=`<ol>${z.vf.map(x=>`<li><b>(${an?`<span class="ck">${x.v?'V':'F'}</span>`:'&nbsp;&nbsp;&nbsp;'})</b> ${tx(x.t)}</li>`).join('')}</ol>`;
   if(q.tipo==='num')b=an?`<div class="box ans">Resposta: ${esc(z.ans)}</div>`:`<div class="box">Resposta: ________________ ${esc(q.un||'')}</div>`;
   if(q.tipo==='disc')b=an?`<div class="box ans" style="display:block;padding:6px 10px"><b>Resposta esperada:</b> ${tx(q.resp||'—')}</div>`:'<div class="ln"></div>'.repeat(Math.max(1,+q.linhas||5));
   return`<div class="q"><div class="h">Questão ${z.n} <span>(${fmtPts(z.pts)})</span></div>${tx(z.enun)}${q.img?`<img src="${esc(q.img)}" alt="Figura da questão ${z.n}">`:''}${b}</div>`}
-function cardHTML(zs){const obj=zs.filter(z=>z.q.tipo==='me'||z.q.tipo==='vf');if(!obj.length)return'';
-  return`<div class="card-r"><h3>Cartão-resposta</h3><div class="g">${obj.map(z=>z.q.tipo==='me'?`<div><b>${z.n}</b>${z.alts.map((_,k)=>`<span class="o">${L[k]}</span>`).join('')}</div>`:`<div><b>${z.n}</b>${z.vf.map((_,k)=>`<span style="font-size:.8em">${k+1}</span><span class="o">V</span><span class="o">F</span>`).join('')}</div>`).join('')}</div></div>`}
+function cardHTML(zs,v){const obj=zs.filter(z=>(z.q.tipo==='me'&&z.fmt!=='disc')||z.q.tipo==='vf');if(!obj.length)return'';
+  return`<div class="card-r"><h3><span>Cartão-resposta</span>${v?`<em>Versão ${v}</em>`:''}</h3><div class="g">${obj.map(z=>z.q.tipo==='me'?`<div><b>${z.n}</b>${z.alts.map((_,k)=>`<span class="o">${L[k]}</span>`).join('')}</div>`:`<div><b>${z.n}</b>${z.vf.map((_,k)=>`<span style="font-size:.8em">${k+1}</span><span class="o">V</span><span class="o">F</span>`).join('')}</div>`).join('')}</div></div>`}
 function gabHTML(vs){const h=st.prova.h;
   return`<div class="paper" style="--fs:${st.prova.o.fs}pt"><div class="hd"><div class="ttl"><span>Gabarito · ${esc(h.tit||'Avaliação')}</span><em>Docente</em></div><div class="w6"><small>Disciplina</small>${esc(h.disc)}</div></div>
-  ${vs.map(v=>`<h3 style="font-family:Archivo,sans-serif;margin:16px 0 6px">${vs.length>1?'Versão '+v:'Respostas'}</h3><table class="gab"><thead><tr><th>Q</th><th>Tipo</th><th>Resposta</th></tr></thead><tbody>${build(v).map(z=>`<tr><td>${z.n}</td><td>${tipoL(z.q)}</td><td>${tx(z.ans)}${z.vals?`<br><small>${esc(z.vals)}</small>`:''}</td></tr>`).join('')}</tbody></table>`).join('')}</div>`}
+  ${vs.map(v=>`<h3 style="font-family:Archivo,sans-serif;margin:16px 0 6px">${vs.length>1?'Versão '+v:'Respostas'}</h3><table class="gab"><thead><tr><th>Q</th><th>Tipo</th><th>Resposta</th></tr></thead><tbody>${build(v).map(z=>`<tr><td>${z.n}</td><td>${z.fmt==='disc'?'Discursiva':z.fmt==='calc'?'Objetiva + cálculos':tipoL(z.q)}</td><td>${tx(z.ans)}${z.vals?`<br><small>${esc(z.vals)}</small>`:''}</td></tr>`).join('')}</tbody></table>`).join('')}</div>`}
 function versions(){return L.slice(0,+st.prova.o.ver).split('')}
 function sheet(){
   const p=st.prova,vs=versions(),sh=$('#show'),cur=sh.value;
@@ -564,7 +570,7 @@ function sheet(){
   sh.value=[...sh.options].some(x=>x.value===cur)?cur:sh.options[0].value;
   const tot=p.items.reduce((s,i)=>s+(+i.pts||0),0),sel=sh.value;
   const resol=v=>{const zs=build(v);return`<div class="paper" style="--fs:${p.o.fs}pt">${headHTML({...p.h,tit:(p.h.tit||'Avaliação')+' · com gabarito'},vs.length>1?v:'',tot)}<div class="qs ${p.o.col==='2'?'c2':''}">${zs.map(z=>qHTML(z,1)).join('')}</div></div>`};
-  const one=v=>{const zs=build(v);return`<div class="paper" style="--fs:${p.o.fs}pt">${headHTML(p.h,vs.length>1?v:'',tot)}${p.h.ins?`<div class="ins">${tx(p.h.ins)}</div>`:''}${p.o.card==='top'?cardHTML(zs):''}<div class="qs ${p.o.col==='2'?'c2':''}">${zs.length?zs.map(qHTML).join(''):'<p class="empty">Nenhuma questão na prova. Adicione pelo banco ou pelo sorteio.</p>'}</div></div>${p.o.card==='qr'?omrPaper(v,zs,vs.length>1):''}`};
+  const one=v=>{const zs=build(v);return`<div class="paper" style="--fs:${p.o.fs}pt">${headHTML(p.h,vs.length>1?v:'',tot)}${p.o.card==='top'?cardHTML(zs,vs.length>1?v:''):p.o.card==='qr'?omrBlock(v,zs,vs.length>1):''}${p.h.ins?`<div class="ins">${tx(p.h.ins)}</div>`:''}<div class="qs ${p.o.col==='2'?'c2':''}">${zs.length?zs.map(z=>qHTML(z)).join(''):'<p class="empty">Nenhuma questão na prova. Adicione pelo banco ou pelo sorteio.</p>'}</div></div>`};
   const el=$('#sheet');
   el.innerHTML=sel==='resol'?vs.map(resol).join(''):sel==='gab'?gabHTML(vs):sel==='all'?vs.map(one).join(''):sel==='allg'?vs.map(one).join('')+gabHTML(vs):one(sel);
   math(el);clearTimeout(sheet.t);sheet.t=setTimeout(save,800)}
@@ -572,7 +578,7 @@ function sheet(){
 /* ---------- painel da prova ---------- */
 function selList(){const p=st.prova;
   $('#sel').innerHTML=p.items.map((it,i)=>{const q=st.qs.find(x=>x.id===it.id);if(!q)return'';
-    return`<li data-i="${i}"><span class="n">${i+1}</span><span class="s" title="${esc(q.enun)}">${esc(q.enun.replace(/\$[^$]*\$/g,'…'))}</span><input type="number" step="0.25" min="0" value="${esc(it.pts)}" aria-label="Valor da questão ${i+1}" data-pts><span class="mv"><button data-mv="-1" aria-label="Subir">↑</button><button data-mv="1" aria-label="Descer">↓</button><button data-rm aria-label="Remover">×</button></span></li>`}).join('')||'<li style="display:block;color:var(--mut)">Nenhuma questão selecionada.</li>';
+    return`<li data-i="${i}"><span class="n">${i+1}</span><span class="s" title="${esc(q.enun)}">${esc(q.enun.replace(/\$[^$]*\$/g,'…'))}</span>${q.tipo==='me'?`<select data-fmt aria-label="Formato da questão ${i+1} nesta prova"><option value="obj"${(it.fmt||'obj')==='obj'?' selected':''}>Objetiva</option><option value="calc"${it.fmt==='calc'?' selected':''}>Objetiva + cálculos</option><option value="disc"${it.fmt==='disc'?' selected':''}>Discursiva</option></select>`:`<span class="mut" style="font-size:12px">${tipoL(q)}</span>`}<input type="number" step="0.25" min="0" value="${esc(it.pts)}" aria-label="Valor da questão ${i+1}" data-pts><span class="mv"><button data-mv="-1" aria-label="Subir">↑</button><button data-mv="1" aria-label="Descer">↓</button><button data-rm aria-label="Remover">×</button></span></li>`}).join('')||'<li style="display:block;color:var(--mut)">Nenhuma questão selecionada.</li>';
   $('#selc').textContent=p.items.length+' questões';
   $('#tot').textContent=fmtPts(p.items.reduce((s,i)=>s+(+i.pts||0),0))}
 function fillSelect(el,vals,all){const c=el.value;el.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');if(vals.includes(c))el.value=c}
@@ -589,6 +595,7 @@ function refresh(){save();lists();selList();sheet();bank();if($('#v-provas').cla
 
 $$('[data-h]').forEach(e=>e.addEventListener('input',()=>{st.prova.h[e.dataset.h]=e.value;save();sheet()}));
 $$('[data-o]').forEach(e=>e.addEventListener(e.type==='checkbox'||e.tagName==='SELECT'?'change':'input',()=>{st.prova.o[e.dataset.o]=e.type==='checkbox'?e.checked:e.value;save();sheet()}));
+$('#sel').addEventListener('change',e=>{if(!e.target.matches('[data-fmt]'))return;const it=st.prova.items[+e.target.closest('li').dataset.i];if(e.target.value==='obj')delete it.fmt;else it.fmt=e.target.value;save();sheet()});
 $('#sel').addEventListener('input',e=>{if(!e.target.matches('[data-pts]'))return;st.prova.items[+e.target.closest('li').dataset.i].pts=+e.target.value;save();$('#tot').textContent=fmtPts(st.prova.items.reduce((s,i)=>s+(+i.pts||0),0));sheet()});
 $('#sel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=st.prova.items,i=+b.closest('li').dataset.i;
   if(b.dataset.rm!==undefined)it.splice(i,1);else{const j=i+ +b.dataset.mv;if(j<0||j>=it.length)return;[it[i],it[j]]=[it[j],it[i]]}refresh()});
@@ -635,7 +642,8 @@ ${h.ins?'\n\\medskip\\noindent{\\small '+texEsc(h.ins)+'}\n':''}
 ${p.o.col==='2'?'\\begin{multicols}{2}':''}
 \\begin{enumerate}[label=\\textbf{Questão \\arabic*}, leftmargin=*, align=left]
 ${zs.map(z=>{const q=z.q;let b='';
-  if(q.tipo==='me')b='\n\\begin{enumerate}[label=(\\alph*)]\n'+z.alts.map(a=>'  \\item '+texEsc(a.t)).join('\n')+'\n\\end{enumerate}'+(q.calc>0?'\n\n\\noindent\\fbox{\\parbox[t]['+(+q.calc*1.6).toFixed(1)+'em]{0.96\\linewidth}{\\footnotesize Espaço para cálculos}}':'');
+  if(q.tipo==='me'&&z.fmt==='disc')b='\n\n'+Array(Math.max(3,+q.linhas||5)).fill('\\noindent\\rule{\\linewidth}{0.4pt}\\\\[0.8em]').join('\n');
+  else if(q.tipo==='me')b='\n\\begin{enumerate}[label=(\\alph*)]\n'+z.alts.map(a=>'  \\item '+texEsc(a.t)).join('\n')+'\n\\end{enumerate}'+(z.fmt==='calc'?'\n\n\\noindent\\fbox{\\parbox[t]['+((+q.calc||6)*1.6).toFixed(1)+'em]{0.96\\linewidth}{\\footnotesize Espaço para cálculos}}':'');
   if(q.tipo==='vf')b='\n\\begin{enumerate}[label=(\\quad)]\n'+z.vf.map(x=>'  \\item '+texEsc(x.t)).join('\n')+'\n\\end{enumerate}';
   if(q.tipo==='num')b='\n\n\\fbox{\\parbox{0.9\\linewidth}{Resposta: \\hfill '+(q.un||'')+'}}';
   if(q.tipo==='disc')b='\n\n'+'\\noindent\\rule{\\linewidth}{0.4pt}\\\\[0.6em]\n'.repeat(Math.max(1,+q.linhas||5));
@@ -934,15 +942,22 @@ function commit(){const m={disc:$('#r-disc').value.trim(),per:$('#r-per').value.
 /* ---------- folha de respostas com QR (OMR) ---------- */
 st.secret=st.secret||Array.from({length:16},()=>'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*32)]).join('');
 st.results=st.results||[];
-function omrRows(zs){const rows=[];for(const z of zs){if(z.q.tipo==='me')rows.push({q:z.n,lab:String(z.n),opts:z.alts.length,ans:z.alts.findIndex(a=>a.ok),pts:z.pts,L:L.slice(0,z.alts.length)});
+function omrRows(zs){const rows=[];for(const z of zs){if(z.q.tipo==='me'&&z.fmt!=='disc')rows.push({q:z.n,lab:String(z.n),opts:z.alts.length,ans:z.alts.findIndex(a=>a.ok),pts:z.pts,L:L.slice(0,z.alts.length)});
   if(z.q.tipo==='vf')z.vf.forEach((x,k)=>rows.push({q:z.n,lab:z.n+'.'+(k+1),opts:2,ans:x.v?0:1,pts:z.pts/z.vf.length,L:'VF'}))}return rows}
 const rowsHash=rows=>{const f=hash(JSON.stringify(rows.map(r=>[r.lab,r.opts,r.ans,r.pts])));return(f()>>>0).toString(36).slice(0,6)};
 function payload(pid,v,rows){return'EP1|'+pid+'|'+v+'|'+rowsHash(rows)}
-function omrLayout(rows){const W=1000,M=40,y0=330,mo=Math.max(2,...rows.map(r=>r.opts)),colW=96+mo*46,cols=Math.max(1,Math.min(4,Math.floor(880/colW))),rpc=Math.max(1,Math.ceil(rows.length/cols)),cw=880/cols;
+/* cartão v1 (até dez/2026): folha própria, QR 230 no topo */
+function omrLayoutV1(rows){const W=1000,M=40,y0=330,mo=Math.max(2,...rows.map(r=>r.opts)),colW=96+mo*46,cols=Math.max(1,Math.min(4,Math.floor(880/colW))),rpc=Math.max(1,Math.ceil(rows.length/cols)),cw=880/cols;
   const H=y0+rpc*42+90,bub=[];
   rows.forEach((r,i)=>{const c=Math.floor(i/rpc),rr=i%rpc;for(let k=0;k<r.opts;k++)bub.push({i,k,x:60+c*cw+78+k*46+18,y:y0+rr*42+21})});
   const mk=[[20,20],[W-20-M,20],[20,H-20-M],[W-20-M,H-20-M]].map(([x,y])=>({x,y,cx:x+M/2,cy:y+M/2}));
-  return{W,H,M,bub,mk,R:15,rpc,cw,y0}}
+  return{W,H,M,bub,mk,R:15,rpc,cw,y0,qr:{x:70,y:70,s:230},qc:[185,185]}}
+/* cartão v2: compacto, logo após o cabeçalho, QR 160 à esquerda */
+function omrLayout(rows){const W=1000,M=34,y0=60,X0=250,XW=715,P=42,RP=40,mo=Math.max(2,...rows.map(r=>r.opts)),colW=62+mo*P,cols=Math.max(1,Math.min(4,Math.floor(XW/colW))),rpc=Math.max(1,Math.ceil(rows.length/cols)),cw=XW/cols;
+  const H=Math.max(y0+rpc*RP,y0+205)+52,bub=[];
+  rows.forEach((r,i)=>{const c=Math.floor(i/rpc),rr=i%rpc;for(let k=0;k<r.opts;k++)bub.push({i,k,x:X0+c*cw+58+k*P+16,y:y0+rr*RP+20})});
+  const mk=[[16,16],[W-16-M,16],[16,H-16-M],[W-16-M,H-16-M]].map(([x,y])=>({x,y,cx:x+M/2,cy:y+M/2}));
+  return{W,H,M,bub,mk,R:14,rpc,cw,y0,qr:{x:62,y:58,s:160},qc:[142,138]}}
 function qrSVG(text,x,y,size){if(!window.qrcode)return`<text x="${x}" y="${y+20}" font-size="14">QR indisponível</text>`;
   const qr=qrcode(0,'M');qr.addData(text);qr.make();const n=qr.getModuleCount(),m=size/(n+8);let d='';
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))d+=`M${(x+(c+4)*m).toFixed(2)} ${(y+(r+4)*m).toFixed(2)}h${m.toFixed(2)}v${m.toFixed(2)}h-${m.toFixed(2)}z`;
@@ -950,17 +965,14 @@ function qrSVG(text,x,y,size){if(!window.qrcode)return`<text x="${x}" y="${y+20}
 function omrSVG(pid,v,rows,h,tot){const lay=omrLayout(rows),pl=payload(pid,v,rows);
   const txt=(x,y,s,t,w='400',a='start',f='#111')=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="${w}" text-anchor="${a}" fill="${f}" font-family="Archivo,Arial,sans-serif">${esc(t)}</text>`;
   let g=lay.mk.map(m=>`<rect x="${m.x}" y="${m.y}" width="${lay.M}" height="${lay.M}" fill="#000"/>`).join('');
-  g+=qrSVG(pl,70,70,230);
-  g+=txt(330,100,26,h.tit||'Avaliação','800')+txt(330,132,17,[h.disc,h.turma].filter(Boolean).join(' · '));
-  g+=(v?`<rect x="830" y="74" width="100" height="40" fill="#000"/>`+txt(880,102,22,'Versão '+v,'800','middle','#fff'):'');
-  g+=txt(330,180,15,'Nome')+`<line x1="378" y1="182" x2="930" y2="182" stroke="#111"/>`+txt(330,226,15,'Matrícula')+`<line x1="408" y1="228" x2="640" y2="228" stroke="#111"/>`+txt(660,226,15,'Nota')+`<line x1="700" y1="228" x2="930" y2="228" stroke="#111"/>`;
-  g+=txt(330,268,13,'Preencha a bolha inteira com caneta azul ou preta. Uma marca por linha.','400','start','#444')+txt(330,288,13,'Não risque os quadrados pretos nem o QR code.','400','start','#444');
-  rows.forEach((r,i)=>{const b=lay.bub.find(x=>x.i===i&&x.k===0);g+=txt(b.x-30,b.y+6,17,r.lab,'800','end')});
-  g+=lay.bub.map(b=>`<circle cx="${b.x}" cy="${b.y}" r="${lay.R}" fill="none" stroke="#222" stroke-width="1.6"/>`+txt(b.x,b.y+5,13,rows[b.i].L[b.k],'700','middle','#9a9a9a')).join('');
+  g+=qrSVG(pl,lay.qr.x,lay.qr.y,lay.qr.s);
+  g+=txt(142,252,v?30:22,v?'Versão '+v:'Prova única','800','middle');
+  rows.forEach((r,i)=>{const b=lay.bub.find(x=>x.i===i&&x.k===0);g+=txt(b.x-26,b.y+6,17,r.lab,'800','end')});
+  g+=lay.bub.map(b=>`<circle cx="${b.x}" cy="${b.y}" r="${lay.R}" fill="none" stroke="#222" stroke-width="1.6"/>`+txt(b.x,b.y+5,12,rows[b.i].L[b.k],'700','middle','#9a9a9a')).join('');
   return`<svg class="omr" viewBox="0 0 ${lay.W} ${lay.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Folha de respostas${v?' da versão '+v:''}"><rect width="${lay.W}" height="${lay.H}" fill="#fff"/>${g}</svg>`}
-function omrPaper(v,zs,multi){const p=st.prova;p.pid=p.pid||uid();const rows=omrRows(zs);if(!rows.length)return'';
-  const k=st.keys=st.keys||{},ent=k[p.pid]=k[p.pid]||{v:{}},hh=rowsHash(rows);ent.nome=p.h.tit||'Avaliação';ent.turma=p.h.turma||'';ent.at=today();ent.v[v+'.'+hh]=rows.map(({q,lab,opts,ans,pts,L})=>({q,lab,opts,ans,pts,L}));
-  return`<div class="paper omrp" style="--fs:${p.o.fs}pt">${omrSVG(p.pid,multi?v:'',rows,p.h,0)}<p style="font:12px Archivo,sans-serif;color:#555;margin:8px 0 0">Questões discursivas e numéricas são respondidas na própria prova. Folha de leitura gerada pelo Elaborador de provas.</p></div>`}
+function omrBlock(v,zs,multi){const p=st.prova;p.pid=p.pid||uid();const rows=omrRows(zs);if(!rows.length)return'';
+  const k=st.keys=st.keys||{},ent=k[p.pid]=k[p.pid]||{v:{}},hh=rowsHash(rows);ent.nome=p.h.tit||'Avaliação';ent.turma=p.h.turma||'';ent.at=today();ent.v[v+'.'+hh]=rows.map(({q,lab,opts,ans,pts,L})=>({q,lab,opts,ans,pts,L}));ent.layout='v2';ent.qr=true;
+  return`<div class="omrw">${omrSVG(p.pid,multi?v:'',rows,p.h,0)}<p>Cartão-resposta: preencha a bolha inteira com caneta azul ou preta, uma por questão. Não risque os quadrados pretos nem o QR code.</p></div>`}
 
 /* ---------- leitura da folha ---------- */
 LIBS.jsqr=['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'];
@@ -975,7 +987,7 @@ async function scanCanvas(cv){await lib('jsqr');const w=cv.width,h=cv.height,ctx
     if(c){for(const k in c.location)c.location[k]={x:c.location[k].x*w/c2.width,y:c.location[k].y*h/c2.height};code=c}}
   if(!code)return{err:'Não encontrei o QR code. Aproxime a câmera e evite reflexo sobre a folha.'};
   const parts=code.data.split('|');if(parts[0]!=='EP1'||parts.length<4)return{err:'Este QR code não é de uma folha de respostas do Elaborador de provas.'};
-  const[,pid,v,hh]=parts,rows=((st.keys||{})[pid]||{v:{}}).v[v+'.'+hh];
+  const[,pid,v,hh]=parts,ent=(st.keys||{})[pid]||{v:{}},rows=ent.v[v+'.'+hh],LAY=ent.layout==='v2'?omrLayout:omrLayoutV1;
   if(!rows)return{err:'Esta folha foi montada em outro aparelho ou numa versão anterior da prova. Abra a correção no aparelho onde a prova foi montada (ou importe o backup .json de lá).',pid,v};
   const g=new Float32Array(w*h);for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=.299*D[j]+.587*D[j+1]+.114*D[j+2];
   const I=new Float64Array((w+1)*(h+1));for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=g[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+s}}
@@ -993,15 +1005,16 @@ async function scanCanvas(cv){await lib('jsqr');const w=cv.width,h=cv.height,ctx
     if(ratio>1.4&&ratio<2.6&&fill>.45&&bw/bh>.5&&bw/bh<2)cand.push({x:cx,y:cy,a})}
   if(cand.length<4)return{err:'Não encontrei os quatro quadrados pretos dos cantos. Enquadre a folha inteira.',pid,v,rows};
   cand.sort((p,q)=>q.a-p.a);const top=cand.slice(0,Math.min(cand.length,14));
-  const jx=(qb[0]+qb[2])/2,jy=(qb[1]+qb[3])/2;let best=null,bs=0;
+  const jx=(qb[0]+qb[2])/2,jy=(qb[1]+qb[3])/2,quads=[];
   const qa=P=>{const c={x:P.reduce((s,p)=>s+p.x,0)/4,y:P.reduce((s,p)=>s+p.y,0)/4},o=P.slice().sort((p,q)=>Math.atan2(p.y-c.y,p.x-c.x)-Math.atan2(q.y-c.y,q.x-c.x));let A=0;for(let i=0;i<4;i++){const p=o[i],q=o[(i+1)%4];A+=p.x*q.y-q.x*p.y}return[Math.abs(A)/2,o,c]};
   for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++)for(let k=j+1;k<top.length;k++)for(let l=k+1;l<top.length;l++){const P=[top[i],top[j],top[k],top[l]],as=P.map(c=>c.a);if(Math.max(...as)/Math.min(...as)>2.5)continue;
-    const[A,o,c]=qa(P);if(A>bs&&jx>Math.min(...P.map(p=>p.x))&&jx<Math.max(...P.map(p=>p.x))&&jy>Math.min(...P.map(p=>p.y))&&jy<Math.max(...P.map(p=>p.y))){bs=A;best=o}}
-  if(!best)return{err:'Não encontrei os quatro quadrados pretos dos cantos. Enquadre a folha inteira.',pid,v,rows};
-  let ti=0;best.forEach((p,i)=>{if(Math.hypot(p.x-jx,p.y-jy)<Math.hypot(best[ti].x-jx,best[ti].y-jy))ti=i});
-  const cw4=[0,1,2,3].map(i=>best[(ti+i)%4]);const four=[cw4[0],cw4[1],cw4[3],cw4[2]];
-  const lay=omrLayout(rows),Hm=homog(lay.mk.map(m=>[m.cx,m.cy]),four.map(c=>[c.x,c.y]));
-  {const[qcx,qcy]=Hm(70+115,70+115),jx=(qb[0]+qb[2])/2,jy=(qb[1]+qb[3])/2;if(Math.hypot(qcx-jx,qcy-jy)>Math.max(w,h)*.04)return{err:'Não encontrei os quatro quadrados pretos dos cantos. Enquadre a folha inteira, com as bordas visíveis.',pid,v,rows}}
+    const[A,o]=qa(P);if(jx>Math.min(...P.map(p=>p.x))&&jx<Math.max(...P.map(p=>p.x))&&jy>Math.min(...P.map(p=>p.y))&&jy<Math.max(...P.map(p=>p.y)))quads.push([A*Math.min(...as),o])}
+  quads.sort((a,b)=>b[0]-a[0]);
+  const lay=LAY(rows);let Hm=null;
+  for(const[,best]of quads.slice(0,400)){let ti=0;best.forEach((p,i)=>{if(Math.hypot(p.x-jx,p.y-jy)<Math.hypot(best[ti].x-jx,best[ti].y-jy))ti=i});
+    const cw4=[0,1,2,3].map(i=>best[(ti+i)%4]),four=[cw4[0],cw4[1],cw4[3],cw4[2]],H1=homog(lay.mk.map(m=>[m.cx,m.cy]),four.map(c=>[c.x,c.y]));
+    const[qcx,qcy]=H1(lay.qc[0],lay.qc[1]);if(Math.hypot(qcx-jx,qcy-jy)<=Math.max(w,h)*.04){Hm=H1;break}}
+  if(!Hm)return{err:'Não encontrei os quatro quadrados pretos dos cantos do cartão. Enquadre o cartão inteiro, com as bordas visíveis.',pid,v,rows};
   const fillOf=b=>{const[cx,cy]=Hm(b.x,b.y),[ex,ey]=Hm(b.x+lay.R,b.y),r=Math.hypot(ex-cx,ey-cy)*.62,st2=Math.max(1,r/7);let n=0,d=0;
     for(let dy=-r;dy<=r;dy+=st2)for(let dx=-r;dx<=r;dx+=st2){if(dx*dx+dy*dy>r*r)continue;const x=Math.round(cx+dx),y=Math.round(cy+dy);if(x<0||y<0||x>=w||y>=h)continue;n++;d+=dark[y*w+x]}return{cx,cy,r:r/.62,f:n?d/n:0}};
   const meas=lay.bub.map(b=>({...b,...fillOf(b)})),fs=meas.map(m=>m.f).sort((a,b)=>a-b),base=fs[Math.floor(fs.length*.3)]||0,thr=Math.max(.4,base+.28);
@@ -1044,7 +1057,7 @@ function nextScan(){if(!stream){$('#cv').hidden=true;$('#scanmsg').hidden=false;
   loop=setInterval(async()=>{if(busy)return;const vd=$('#vid');if(!vd.videoWidth)return;busy=true;const r=await scanFrom(vd,vd.videoWidth,vd.videoHeight);busy=false;
     if(r.rows&&!r.err){clearInterval(loop);$('#camw').hidden=true;$('#cv').hidden=false;showRes(r)}else if(r.pid)showRes(r)},600)}
 $('#camx').onclick=()=>{clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('#camw').hidden=true;$('#scanmsg').hidden=false};
-window.__provas={omrSVG,scanFrom,omrLayout,omrRows,build,payload,rowsHash,get st(){return st},get fb(){return fb}};
+window.__provas={omrSVG,scanFrom,omrLayout,omrLayoutV1,omrRows,build,payload,rowsHash,get st(){return st},get fb(){return fb}};
 
 /* ---------- rotas ---------- */
 const VIEWS=['questoes','prova','provas','corrigir'];
