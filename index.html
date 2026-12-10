@@ -327,6 +327,7 @@ a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(
         <a class="btn lnk" href="#corrigir">Corrigir com a câmera</a>
         <button class="btn" id="tex">LaTeX (.tex)</button>
         <button class="btn" id="bk">Backup (.json)</button>
+        <button class="btn" id="corr">Para o app Corretor (.json)</button>
       </div>
       <p class="hint">Na janela de impressão, escolha “Salvar como PDF”. Cada versão sai com a sua folha de respostas; o QR code identifica a prova e a versão, e a correção usa o gabarito certo automaticamente.</p>
     </div>
@@ -652,6 +653,31 @@ ${vs.map(v=>(vs.length>1?'\\subsection*{Versão '+v+'}\n':'')+'\\begin{enumerate
 `}
 $('#tex').onclick=()=>showCode('Código LaTeX','prova.tex',texDoc(),'application/x-tex');
 $('#bk').onclick=()=>showCode('Backup do banco e da prova','provas-backup.json',JSON.stringify(st,null,1),'application/json');
+/* ---------- arquivo para o app Corretor de Provas (ageuphysfox) ---------- */
+// Formato da "Cópia de segurança" do Corretor: {app:'corretor-de-provas',atual,provas:[{id,nome,nq,key[40],pts[40],anul[40]}],notas:[]}.
+// O cartão do app só tem bolhas A–E e numera de 1 a 40 só as questões de múltipla escolha.
+function corretorPack(){
+  const p=st.prova;p.pid=p.pid||uid();const vs=versions(),multi=vs.length>1,nome=p.h.tit||'Avaliação',aviso=new Set(),mapa=[];
+  const provas=vs.map(v=>{
+    const zs=build(v).filter(z=>z.q.tipo==='me');
+    if(build(v).some(z=>z.q.tipo!=='me'))aviso.add('Questões V ou F, numéricas e discursivas ficam fora: o cartão do app só lê múltipla escolha.');
+    if(zs.some(z=>z.alts.length>5))aviso.add('Há questões com mais de 5 alternativas; o cartão do app vai só até E. Essas ficam anuladas no arquivo.');
+    if(zs.length>40)aviso.add('O app aceita até 40 questões; as que passam de 40 ficam fora.');
+    const use=zs.slice(0,40),key=Array(40).fill(''),pts=Array(40).fill(1),anul=Array(40).fill(false);
+    use.forEach((z,i)=>{const a=z.alts.findIndex(x=>x.ok);if(z.alts.length>5||a<0||a>4)anul[i]=true;else key[i]='ABCDE'[a];pts[i]=Math.max(0,+z.pts||0)});
+    mapa.push({v,num:use.map(z=>z.n)});
+    return{id:'ep-'+p.pid+'-'+v,nome:nome+(multi?' · Versão '+v:''),nq:Math.max(1,use.length),key,pts,anul}});
+  return{data:{app:'corretor-de-provas',atual:provas[0].id,provas,notas:[]},aviso:[...aviso],mapa,vazia:mapa.every(m=>!m.num.length)}}
+function corretorExport(){
+  const r=corretorPack();if(r.vazia){toast('A prova não tem questões de múltipla escolha');return}
+  const nome='corretor-'+(st.prova.h.tit||'prova').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.json',txt=JSON.stringify(r.data);
+  const renum=r.mapa.some(m=>m.num.some((n,i)=>n!==i+1));
+  modal('Arquivo para o app Corretor',`<p>No app Corretor, abra a aba <b>Cartão</b>, toque em <b>Restaurar cópia</b> e escolha este arquivo. Cada versão vira uma prova no app, já com gabarito e pontos; reimportar substitui as mesmas provas sem apagar as notas.</p>
+    <p>O cartão do app não tem QR: antes de corrigir, escolha no app a prova da versão certa e corrija uma versão por vez. Imprima o cartão pelo próprio app (aba Cartão), com ${Math.max(...r.mapa.map(m=>m.num.length))} questões.</p>
+    ${r.aviso.length?`<ul>${r.aviso.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:''}
+    ${renum?`<p><b>Atenção à numeração:</b> no cartão do app as questões objetivas são numeradas de 1 em diante.</p><table class="gab"><thead><tr><th>Versão</th><th>Cartão → questão da prova</th></tr></thead><tbody>${r.mapa.map(m=>`<tr><td>${m.v}</td><td>${m.num.map((n,i)=>(i+1)+'→'+n).join(', ')}</td></tr>`).join('')}</tbody></table>`:''}`,
+    [['Baixar '+nome,()=>dl(nome,txt,'application/json')],['Fechar',close]])}
+$('#corr').onclick=corretorExport;
 $('#imp-f').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;try{d=JSON.parse(await f.text());if(Array.isArray(d))d={qs:d};if(!Array.isArray(d.qs))throw 0}catch(_){return toast('Arquivo .json inválido')}
   const ids=new Set(st.qs.map(q=>q.id)),nov=d.qs.filter(q=>q&&q.id&&!ids.has(q.id)),dup=d.qs.filter(q=>q&&q.id&&ids.has(q.id)),semId=d.qs.filter(q=>q&&!q.id);
   const go=rep=>{semId.forEach(q=>q.id=uid());st.qs.push(...nov,...semId);if(rep)dup.forEach(q=>{const i=st.qs.findIndex(x=>x.id===q.id);st.qs[i]=q});
